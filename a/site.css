@@ -139,3 +139,4 @@ details,details:last-child{border-color:color-mix(in srgb,currentColor 40%,trans
 .fr .barra .nos{background:#0A1F8F}.fr .chama::before{background:#B9D0FF}.fr .papo{--ch:#0A1F8F;--ca:#B9D0FF;background:#EDF3FF}.fr .tels{border-top:14px solid #fff}
 @media(min-width:960px){.fr .tels{border-top:0}.fr .hero{background:linear-gradient(90deg,var(--c2) calc(40% - 14px),#fff calc(40% - 14px) 40%,var(--c1) 40%)}}
 @media(min-width:1200px){.fr .hero{background:linear-gradient(90deg,var(--c2) calc(50% - 130px),#fff calc(50% - 130px) calc(50% - 116px),var(--c1) calc(50% - 116px))}}
+.nav nav a{white-space:nowrap}.nav .lg{font-weight:600;padding:12px 6px;text-underline-offset:5px;white-space:nowrap}

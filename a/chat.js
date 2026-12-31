@@ -1,8 +1,18 @@
 // Mini chat das páginas públicas. Roteiro fixo: responde às dúvidas do programa e preenche o mesmo formulário da página.
 // Não guarda nem envia nada sozinho; a pessoa manda a mensagem no WhatsApp ou segue para o painel.
 (()=>{'use strict';
-const P=window.AVANTE.pagina;if(!P)return;const {pt,x,el,parado,comissao:C,site:S,erros}=P,A=window.AVANTE,z='https://wa.me/'+A.zap;
-const L=pt?{botao:'Quer indicar?',auto:'Assistente automático',fechar:'Fechar',pergunte:'Escreva a sua dúvida',env:'Enviar',volta:'Voltar',menu:'Outra dúvida',
+const P=window.AVANTE.pagina;if(!P)return;const {pt,fr,x,el,parado,comissao:C,site:S,erros}=P,A=window.AVANTE,z='https://wa.me/'+A.zap;
+const L=fr?{botao:'Une question ?',auto:'Assistant automatique',fechar:'Fermer',pergunte:'Écrivez votre question',env:'Envoyer',volta:'Retour',menu:'Autre question',menos:'Un site de moins',mais:'Un site de plus',
+  oi:'Bonjour ! Je suis l’assistant d’Avante MKT.',oi2:`Vous connaissez un commerce sans site, ou avec un site très ancien ? Pour chaque site vendu et payé, vous recevez ${C}.`,
+  q:{ir:'Recommander un commerce',como:'Comment ça marche ?',calc:'Combien je reçois ?',dono:'Que dire au patron ?',conf:'Est-ce fiable ?'},
+  antigo:'Oui, cela compte : un site qui marche mal sur mobile, qui n’est plus à jour ou qui s’affiche mal. Envoyez-nous l’adresse et nous confirmons si la recommandation est valable.',
+  como:'Vous parlez au patron et lui demandez l’autorisation de nous donner son contact. Nous créons le site, répondons à ses questions et encaissons.',quando:'Vous êtes payé sous 7 jours après le paiement du client. Sans vente payée, il n’y a pas de commission.',prazo:'L’offre vaut pour les recommandations faites jusqu’au 31 janvier 2027. Si le client paie plus tard, la commission est bien à vous.',gratis:'La participation est gratuite. Nous ne demandons jamais d’argent pour participer.',
+  conf:'Avante MKT est une entreprise brésilienne, CNPJ 63.200.319/0001-80. Vous ne payez rien pour participer, et la commission vient uniquement d’un site vendu et payé, jamais du fait d’inviter des personnes.',paga:'Nous convenons ensemble du mode de versement sur WhatsApp. Ici, nous ne demandons pas de coordonnées bancaires.',onde:'Cette page est pour les commerces en France, dans toutes les villes. Nous travaillons à distance.',gente:'Bien sûr. Écrivez à l’équipe sur WhatsApp.',app:'Non. C’est un programme d’Avante MKT, sans lien avec une application de transport ou de livraison.',nao:'Je ne sais pas répondre à cette question. Vous pouvez la poser à l’équipe sur WhatsApp.',
+  calc:'Choisissez le nombre de sites et voyez le total. Seuls comptent les sites vendus et payés.',sites:n=>n===1?'1 site payé':n+' sites payés',
+  dono:'Vous pouvez copier ce message. Il précise déjà que vous recevez une commission.',msg:`Bonjour, je connais Avante MKT, qui crée des sites pour les commerces sans site ou avec un site ancien, à ${S}. Puis-je leur donner votre contact ? Si vous achetez le site, je reçois une commission.`,copia:'Copier le message',copiou:'Copié',
+  tipo:'Très bien ! Quel type de commerce est-ce ?',tipos:['Restaurant ou café','Barbier','Coiffeur','Garage','Boutique','Autre'],cidade:'Dans quelle ville ?',pais:'Dans quel pays ?',nome:'Maintenant, vos coordonnées. Quel est votre nom ?',email:'Quel est votre e-mail ?',termos:'Avez-vous lu et acceptez-vous les règles du programme et la politique de confidentialité ?',aceito:'J’ai lu et j’accepte',regras:'Règles',priv:'Confidentialité',emails:'Acceptez-vous de recevoir des e-mails d’Avante MKT sur les recommandations ? Vous pouvez vous désinscrire à tout moment.',sim:'Oui',nn:'Non',
+  confere:'Vérifiez que tout est correct.',resumo:'Votre recommandation',r:['Commerce','Lieu','Nom','E-mail','E-mails d’Avante'],vai:'Envoyer sur WhatsApp',cria:'Créer mon compte',corrige:'Corriger',fim:'Il ne reste plus qu’à envoyer sur WhatsApp. Nous vous répondrons là-bas.',fimp:'Il reste à confirmer votre e-mail pour créer le compte.',linha:'Type de commerce'}
+ :pt?{botao:'Quer indicar?',auto:'Assistente automático',fechar:'Fechar',pergunte:'Escreva a sua dúvida',env:'Enviar',volta:'Voltar',menu:'Outra dúvida',
   oi:'Olá! Sou o assistente da Avante MKT.',oi2:`Conhece um negócio sem site ou com site muito antigo? Por cada site vendido e pago, recebe ${C}.`,
   q:{ir:'Quero indicar',como:'Como funciona?',calc:'Quanto recebo?',dono:'O que digo ao dono?',conf:'É de confiança?'},
   antigo:'Conta, sim: site que não funciona bem no telemóvel, está desatualizado ou não abre como deve ser. Envie-nos o endereço e confirmamos se a indicação é válida.',
@@ -37,7 +47,7 @@ const campo=(rotulo,ok,antes)=>{const i=antes||el('input',{type:'text',maxLength
 
 // Dúvidas
 const limpa=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const temas=[['app',/\buber\b|\b99\b|ifood|glovo|\bbolt\b/],['gente',/atendente|pessoa de verdade|humano|falar com (alguem|voces|a equipe|a equipa)|telefone|whats/],['conf',/golpe|confia|segur|piramide|cnpj|verdade|burla|fraude|empresa/],['antigo',/antig|velho|ja tem site|desatualiz|refazer/],['prazo',/ate quando|janeiro|prazo|acaba|termina|fevereiro/],['paga',/pix|banco|iban|mbway|mb way|transfer|sacar|saque|levant|como (eu )?recebo/],['quando',/quando|demora|dias/],['gratis',/gratis|gratuit|preciso pagar|tenho de pagar|pagar algo|taxa|custo/],['calc',/quanto|comissao|ganh|valor|preco|custa/],['dono',/dono|falo|digo|mensagem|abord/],['onde',/pais|cidade|brasileiro|portugues|onde/],['como',/como|funciona|faco|indic/]];
+const temas=fr?[['app',/\buber\b|\bbolt\b|deliveroo|livreur|\bvtc\b/],['gente',/humain|quelqu|conseiller|telephone|whats|joindre|vous parler/],['conf',/arnaque|confiance|fiable|serieu|securi|pyramid|escro|siret|cnpj|entreprise|qui etes/],['antigo',/ancien|vieux|vieil|deja un site|refaire|pas a jour|obsolete/],['prazo',/jusqu|janvier|delai|date limite|fevrier|expire/],['paga',/virement|iban|banque|\brib\b|paypal|espece|comment.*(paye|verse|recevoir|recois)/],['quando',/quand|combien de temps|jours/],['gratis',/gratuit|(dois|faut).*payer|payer quelque|frais/],['calc',/combien|commission|gagn|montant|prix|tarif|cout/],['dono',/patron|gerant|proprietaire|commercant|\bdire\b|message|aborder/],['onde',/pays|ville|region|bresil|francais|paris/],['como',/comment|marche|fonctionne|faire|recommand|parrain/]]:[['app',/\buber\b|\b99\b|ifood|glovo|\bbolt\b/],['gente',/atendente|pessoa de verdade|humano|falar com (alguem|voces|a equipe|a equipa)|telefone|whats/],['conf',/golpe|confia|segur|piramide|cnpj|verdade|burla|fraude|empresa/],['antigo',/antig|velho|ja tem site|desatualiz|refazer/],['prazo',/ate quando|janeiro|prazo|acaba|termina|fevereiro/],['paga',/pix|banco|iban|mbway|mb way|transfer|sacar|saque|levant|como (eu )?recebo/],['quando',/quando|demora|dias/],['gratis',/gratis|gratuit|preciso pagar|tenho de pagar|pagar algo|taxa|custo/],['calc',/quanto|comissao|ganh|valor|preco|custa/],['dono',/dono|falo|digo|mensagem|abord/],['onde',/pais|cidade|brasileiro|portugues|onde/],['como',/como|funciona|faco|indic/]];
 const ops=()=>controles(fichas(bt(L.q.ir,comeca,'cheio'),...['como','calc','dono','conf'].map(k=>bt(L.q[k],()=>{eu(L.q[k]);responde(k)}))),campo(L.pergunte,i=>{const t=i.value.trim();if(!t)return;eu(t);const n=limpa(t);responde((temas.find(([,r])=>r.test(n))||['nao'])[0],t)}));
 const responde=async(k,t)=>{anda(0);
   if(k==='calc'){await diz(L.calc);poe(conta())}
@@ -46,9 +56,9 @@ const responde=async(k,t)=>{anda(0);
   else if(k==='nao'||k==='gente'){await diz(L[k]);ops();resp.prepend(lk('WhatsApp',z+(k==='nao'?'?text='+encodeURIComponent(t):''),'zap'));return}
   else await diz(L[k]);
   ops()};
-const conta=()=>{const [,m,v]=C.match(/^(\D+)(\d+)$/);let n=1;const tot=el('strong'),leg=el('span'),q=el('span',{},tot,leg);q.setAttribute('aria-live','polite');
-  const pinta=()=>{tot.textContent=m+(n*v).toLocaleString('pt-BR');leg.textContent=L.sites(n);menos.disabled=n<2;mais.disabled=n>9},menos=bt('−',()=>{n--;pinta()}),mais=bt('+',()=>{n++;pinta()});
-  menos.setAttribute('aria-label','Menos um site');mais.setAttribute('aria-label','Mais um site');pinta();return el('div',{className:'cartao'},el('div',{className:'conto'},menos,q,mais))};
+const conta=()=>{const [,m,v,d]=C.match(/^(\D*)(\d+)(\D*)$/);let n=1;const tot=el('strong'),leg=el('span'),q=el('span',{},tot,leg);q.setAttribute('aria-live','polite');
+  const pinta=()=>{tot.textContent=m+(n*v).toLocaleString(fr?'fr-FR':'pt-BR')+d;leg.textContent=L.sites(n);menos.disabled=n<2;mais.disabled=n>9},menos=bt('−',()=>{n--;pinta()}),mais=bt('+',()=>{n++;pinta()});
+  menos.setAttribute('aria-label',L.menos||'Menos um site');mais.setAttribute('aria-label',L.mais||'Mais um site');pinta();return el('div',{className:'cartao'},el('div',{className:'conto'},menos,q,mais))};
 
 // Indicação, um passo por vez
 let tipo='',i=0;
@@ -57,11 +67,11 @@ const comeca=()=>{eu(L.q.ir);i=0;passo()},segue=()=>{i++;passo()},volta=()=>{if(
 const passo=async()=>{const l=passos(),k=l[i],v=bt(L.volta,volta);anda(Math.round(100*(i+1)/l.length));
   if(k==='resumo')return resumo(v);await diz(L[k]);
   if(k==='tipo')controles(fichas(...L.tipos.map(t=>bt(t,()=>{tipo=t;eu(t);segue()})),v));
-  else if(k==='termos')controles(fichas(bt(L.aceito,()=>{x.termos.checked=true;eu(L.aceito);segue()},'cheio'),lk(L.regras,'/termos.html'),lk(L.priv,'/privacidade.html'),v));
+  else if(k==='termos')controles(fichas(bt(L.aceito,()=>{x.termos.checked=true;eu(L.aceito);segue()},'cheio'),lk(L.regras,fr?'/fr/regles.html':'/termos.html'),lk(L.priv,fr?'/fr/confidentialite.html':'/privacidade.html'),v));
   else if(k==='emails')controles(fichas(...[[L.sim,true],[L.nn,false]].map(([t,s])=>bt(t,()=>{x.emails.checked=s;eu(t);segue()})),v));
   else{const c=x[k],e=c.tagName==='SELECT'?el('select',{},...[...c.options].map(o=>el('option',{textContent:o.text,value:o.value}))):el('input',{type:c.type,maxLength:c.maxLength,autocomplete:c.autocomplete||'off'});e.value=c.value;
     const er=el('p',{className:'erro'});er.setAttribute('role','alert');controles(campo(L[k],()=>{c.value=e.value.trim();if(!c.value||!c.checkValidity()){er.textContent=erros[k];e.focus();return}eu(c.value);segue()},e),er,fichas(v))}};
-const resumo=async v=>{await diz(L.confere);const d=[tipo,x.cidade.value+', '+x.pais.value,x.nome.value,x.email.value,x.emails.checked?L.sim:L.nn];
+const resumo=async v=>{await diz(L.confere);const d=[tipo,x.cidade.value+', '+x.pais.selectedOptions[0].text,x.nome.value,x.email.value,x.emails.checked?L.sim:L.nn];
   poe(el('div',{className:'cartao'},el('b',{textContent:L.resumo}),el('dl',{},...d.map((t,n)=>el('div',{},el('dt',{textContent:L.r[n]}),el('dd',{textContent:t}))))));poe(el('p',{textContent:A.painel?L.fimp:L.fim}));
   const a=A.painel?el('a',{textContent:L.cria,href:P.painel(),className:'cheio'}):lk(L.vai,P.zap('\n'+L.linha+': '+tipo),'zap');controles(a,fichas(bt(L.corrige,()=>{i=0;passo()}),bt(L.menu,()=>{anda(0);ops()})))};
 
