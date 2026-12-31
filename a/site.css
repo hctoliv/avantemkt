@@ -81,6 +81,21 @@ h1 .n:not(.txtn){font-size:clamp(140px,16.5vw,226px)}.cad .w{grid-template-colum
 @media(prefers-reduced-motion:no-preference){.tels img{animation:boia 6s ease-in-out infinite}.tels img:nth-child(2){animation-delay:-3s}.papo{animation:abre .25s ease-out}.falas p{animation:abre .22s ease-out}.txt .bt{transition:transform .15s}.txt .bt:hover{transform:translateY(-2px)}
 @supports(animation-timeline:view()){.proj figure,.passos li,.duas>div{animation:sobe linear both;animation-timeline:view();animation-range:entry 0% entry 55%}.barra .voce{animation:cresce linear both;animation-timeline:view();animation-range:entry 10% cover 40%}}}
 @media(prefers-reduced-motion:reduce){.corre{animation:none;min-width:0;flex:1}.corre>div{flex-wrap:wrap;justify-content:center;min-width:0}.corre>div+div,#pausa{display:none}.corre span{padding:6px 16px}}
-.br{--c1:#007A33;--c2:#012A7F;--num:#FFDF00;--bt:#FFDF00;--btx:#06070B;--ac:#007A33;--fx:#FFDF00;--fxt:#012A7F}.br:not(.ok) :is([data-com],[data-site]){visibility:hidden}
+.br{--c1:#007A33;--c2:#012A7F;--num:#FFDF00;--bt:#FFDF00;--btx:#06070B;--ac:#007A33;--fx:#FFDF00;--fxt:#012A7F}.br:not(.pintado) :is([data-com],[data-site]){visibility:hidden}
 .br .tels{background:var(--c2);margin:0 -20px;padding:0 20px}.br .barra .nos{background:var(--c2)}
 @media(min-width:960px){.br .hero{background:linear-gradient(90deg,var(--c1) 57%,var(--c2) 57%)}.br .tels{background:none;margin:0;padding:0 0 0 34px}}
+
+/* Cor em toda a rolagem: cada seção tem fundo (--bg), texto (--tx) e destaque (--hi). */
+.pre{--bg:#06070B;--tx:#fff;--hi:#FFD100}#projetos{--bg:#FFD100;--tx:#06070B;--hi:#1b3bbf}#como{--bg:#2F5BFF;--tx:#fff;--hi:#FFD100}#regras{--bg:#FF6B4A;--tx:#06070B;--hi:#06070B}#duvidas{--bg:#FFD100;--tx:#06070B;--hi:#1b3bbf}
+.br .pre{--bg:#012A7F;--hi:#FFDF00}.br #projetos,.br #duvidas{--bg:#FFDF00;--hi:#012A7F}.br #como{--bg:#007A33;--hi:#FFDF00}.br #regras{--bg:#012A7F;--tx:#fff;--hi:#FFDF00}
+.pt .pre{--bg:#046A38;--hi:#FFE900}.pt #projetos,.pt #duvidas{--bg:#FFE900;--hi:#A50D26}.pt #como{--bg:#C8102E;--hi:#FFE900}.pt #regras{--bg:#046A38;--tx:#fff;--hi:#FFE900}
+.moto .pre{--hi:#FFD100}.moto #projetos,.moto #duvidas{--bg:#FF7A1A;--hi:#06070B}.moto #como{--bg:#FFD100;--tx:#06070B;--hi:#06070B}.moto #regras{--bg:#06070B;--tx:#fff;--hi:#FFD100}
+.sec:not(.cad){background:var(--bg);color:var(--tx)}.sec:not(.cad) :is(.mu,.nota,details p,.conta>p){color:inherit}.sec:not(.cad) h2{color:var(--hi);font-size:clamp(42px,6.4vw,84px);line-height:.98;letter-spacing:-.04em}
+.sec .cab p{font-size:20px;font-weight:500}
+.passos li{border-top:4px solid var(--hi)}.passos .q{color:var(--hi);font-size:16px}.passos h3{font-size:26px}
+.proj img{border:0}.duas li{border-color:color-mix(in srgb,currentColor 35%,transparent)}.duas li::before{border-color:var(--hi)}.duas .nao li::before{background:var(--hi)}.duas h3{font-size:28px}
+details,details:last-child{border-color:color-mix(in srgb,currentColor 40%,transparent)}
+.br .barra .voce{background:#FFDF00;color:#012A7F}.br .barra .voce span{color:#012A7F}.br .barra .nos{background:#007A33}.pt .barra .nos{background:#06070B}
+.faq h2{align-self:start}
+@media(min-width:960px){.sec.pre .cab h2{max-width:14em}}
+#como .q{color:var(--tx)}

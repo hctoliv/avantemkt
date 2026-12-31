@@ -2,7 +2,7 @@
 import re,pathlib,sys
 ZAP=pathlib.Path('_fonte/zap.svg').read_text().strip()
 EMPRESA='CNPJ 63.200.319/0001-80'
-CSP="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-src https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'"
+CSP="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; form-action 'self'; base-uri 'none'"
 # Marcas fictícias, só para mostrar estilo. Não trocar por trabalho de cliente.
 P=[('barbearia','Fio Rente','Barbearia'),('padaria','Côdea & Lume','Padaria'),('salao','Mecha Solta','Salão de beleza'),('oficina','Torque Nove','Oficina'),('florista','Caule Solto','Florista'),('grelha','Brasa Mansa','Churrascaria')]
 PAISES=['Portugal','Irlanda','Reino Unido','França','Itália','Espanha','Alemanha','Holanda','Bélgica','Suíça','Luxemburgo','Outro país da Europa']
@@ -22,7 +22,7 @@ def cab(t,d,url,cls,extra=''):
 <meta http-equiv="Content-Security-Policy" content="{CSP}"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{t}</title><meta name="description" content="{d}"><link rel="canonical" href="https://avantemkt.com.br{url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="{lg.replace("-","_")}"><meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:image" content="https://avantemkt.com.br/a/og-{cls or 'geral'}.jpg">
-<link rel="icon" href="/a/icone.svg" type="image/svg+xml"><link rel="preload" href="/a/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/a/site.css?v=3">{extra}
+<link rel="icon" href="/a/icone.svg" type="image/svg+xml"><link rel="preload" href="/a/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/a/site.css?v=5">{extra}
 </head>
 '''
 def rodape():
@@ -30,7 +30,7 @@ def rodape():
     return f'''<footer><div class="w"><div><img src="/a/logo-escuro.svg" alt="Avante MKT" width="152" height="30"><p>Criação de sites para pequenos negócios.<br>São Paulo, Brasil.{e}</p></div>
 <div><b>Programa</b><a href="/">Página inicial</a><a href="/termos.html">Regras do programa</a><a href="/privacidade.html">Privacidade</a></div>
 <div><b>Contato</b><a href="https://wa.me/5511933706936">WhatsApp +55 11 93370-6936</a></div></div></footer>'''
-SCR='<script src="/a/config.js?v=3"></script><script src="/a/site.js?v=3"></script></body></html>\n'
+SCR='<script src="/a/config.js?v=5"></script><script src="/a/site.js?v=5"></script></body></html>\n'
 def faixa(com,k):
     i=[('Só em janeiro',1),(f'<b data-com>{com}</b> por site vendido e pago',0),('Indique até 31 de janeiro',1),('Participar é grátis',0),('Receba em até 7 dias depois do pagamento do cliente',0)]
     g=''.join(f'<span{" data-promo" if p else ""}>{t}</span>' for t,p in i)
@@ -49,7 +49,7 @@ def pagina(k):
     proj=''.join(f'<figure><img src="/img/ex/d-{i}.webp" alt="Exemplo de site para {t.lower()}" width="1080" height="675" loading="lazy"><figcaption><b>{n}</b><span>{t} · Exemplo</span></figcaption></figure>' for i,n,t in P)
     ps={'pt':['Portugal'],'moto':['Brasil']}.get(k,PAISES)
     ops=('' if len(ps)==1 else '<option value="">Escolha</option>')+''.join(f'<option>{x}</option>' for x in ps)
-    h=cab(g['titulo'],g['desc'],g['url'],g['cls'],'<script src="/a/lugar.js?v=3"></script>')+f'''<body class="{g['cls']}" data-moeda="{g['moeda']}" data-canal="{g['canal']}">
+    h=cab(g['titulo'],g['desc'],g['url'],g['cls'],'<script src="/a/lugar.js?v=5"></script>')+f'''<body class="{g['cls']}" data-moeda="{g['moeda']}" data-canal="{g['canal']}">
 {faixa(com,k)}{nav(g['sel'],g['url'])}
 <main>
 <section class="hero"><div class="w"><div class="txt"><div class="sup">{g['sup']}</div>{promo}
@@ -80,7 +80,7 @@ def pagina(k):
 <label class="ok"><input type="checkbox" id="termos" name="termos" required><span>Li e aceito as <a href="/termos.html" target="_blank">regras do programa</a> e a <a href="/privacidade.html" target="_blank">política de privacidade</a>.</span></label>
 <label class="ok"><input type="checkbox" id="emails" name="emails"><span>Aceito receber e-mails da Avante MKT sobre indicações. Posso sair quando quiser.</span></label>
 <label class="mel" aria-hidden="true">Não preencha<input name="apelido" tabindex="-1" autocomplete="off"></label>
-<div id="robo"></div><p class="erro" id="erro" role="alert"></p><button class="bt" type="submit">{ZAP}Continuar no WhatsApp</button></form></div></section>
+<p class="erro" id="erro" role="alert"></p><button class="bt" type="submit">{ZAP}Continuar no WhatsApp</button></form></div></section>
 </main>
 {rodape()}{SCR}'''
     return luso(h) if k=='pt' else h
