@@ -1,4 +1,5 @@
 // Roda antes de a página aparecer: descobre onde a pessoa está, pelo fuso do aparelho, e escolhe a versão.
+// /pt/ nunca redireciona: quem recebe o link de Portugal vê Portugal, de onde estiver.
 // ?ver=br, ?ver=eu e ?ver=pt servem só para a equipe conferir. Quem decide o valor pago é a equipe, no painel.
 (()=>{'use strict';
 const BR=['Sao_Paulo','Bahia','Fortaleza','Recife','Belem','Manaus','Cuiaba','Campo_Grande','Porto_Velho','Boa_Vista','Rio_Branco','Porto_Acre','Maceio','Araguaina','Santarem','Noronha','Eirunepe'];
@@ -7,6 +8,5 @@ const ver=new URLSearchParams(location.search).get('ver'),h=document.documentEle
 const onde=['br','eu','pt'].includes(ver)?ver:/^(America|Brazil)\//.test(z)&&(BR.includes(z.split('/').pop())||z.startsWith('Brazil/'))?'br':['Europe/Lisbon','Atlantic/Madeira','Atlantic/Azores','Portugal'].includes(z)?'pt':'eu';
 h.dataset.onde=onde;const fica=location.search+location.hash;
 if(em==='geral'&&onde==='pt')location.replace('/pt/'+fica);
-else if(em==='pt'&&onde==='br')location.replace('/'+fica);
 else if(em==='geral'&&onde==='br')h.classList.add('br');
 })();
