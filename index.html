@@ -74,7 +74,7 @@ footer{background:var(--pr);color:#b9bfce;padding:40px 0 54px;font-size:15px}foo
 <main>
 <section class="sec esc"><div class="w"><h2>Como funciona</h2><div class="ps">
 <div class="p"><i>1</i><b>Você lembra de um negócio</b><span>Aquele lugar que você frequenta ou onde trabalha e que ainda não tem site.</span></div>
-<div class="p"><i>2</i><b>Você me apresenta o dono</b><span>Com o ok dele, você passa o contato. Daí em diante a gente cuida de tudo.</span></div>
+<div class="p"><i>2</i><b>Você apresenta o dono</b><span>Com o ok dele, você passa o contato. Daí em diante a gente cuida de tudo.</span></div>
 <div class="p"><i>3</i><b>O site é pago, você recebe</b><span>O site custa €&nbsp;500. Metade é sua: €&nbsp;250.</span></div>
 </div></div></section>
 <section class="sec cl"><div class="w"><h2>Perguntas</h2><div class="faq">
@@ -82,10 +82,10 @@ footer{background:var(--pr);color:#b9bfce;padding:40px 0 54px;font-size:15px}foo
 <details><summary>Preciso pagar alguma coisa?</summary><p>Não. Participar é grátis, e você não precisa comprar nada.</p></details>
 <details><summary>Ganho por trazer outras pessoas?</summary><p>Não. A comissão é só por site vendido e pago.</p></details>
 <details><summary>O dono precisa ser brasileiro?</summary><p>Não. O negócio precisa ficar na Europa, e o dono pode ser de qualquer país. Ele só precisa autorizar o contato e saber que você recebe comissão.</p></details>
-<details id="dados"><summary>Como vocês usam meus dados?</summary><p>Hector Oliveira, da Avante MKT, em São Paulo, Brasil, guarda seu nome, e-mail, país e cidade para falar com você sobre a indicação de sites, com base no seu aceite. Não vendemos nem repassamos seus dados. Para ver, corrigir ou apagar seus dados, ou parar de receber e-mails, escreva para hector@avantemkt.com.br. Você também pode reclamar à autoridade de proteção de dados do seu país.</p></details>
+<details id="dados"><summary>Como vocês usam meus dados?</summary><p>A Avante MKT, em São Paulo, Brasil, guarda seu nome, e-mail, país e cidade para falar com você sobre a indicação de sites, com base no seu aceite. Não vendemos nem repassamos seus dados. Para ver, corrigir ou apagar seus dados, ou parar de receber e-mails, fale com a gente no <a href="https://wa.me/5511926594857">WhatsApp</a>. Você também pode reclamar à autoridade de proteção de dados do seu país.</p></details>
 </div></div></section>
 </main>
-<footer><div class="w"><b>Hector Oliveira, Avante MKT</b><br>Criação de sites. São Paulo, Brasil.<br><a href="https://wa.me/5511926594857">+55 11 92659-4857</a><br><br><a href="tatuape.html">Sites para negócios em São Paulo</a></div></footer>
+<footer><div class="w"><b>Avante MKT</b><br>Criação de sites. São Paulo, Brasil.<br><a href="https://wa.me/5511926594857">+55 11 92659-4857</a><br><br><a href="tatuape.html">Sites para negócios em São Paulo</a></div></footer>
 <script>
 // Endereço que grava os cadastros na planilha. Vazio: o cadastro segue pronto para o WhatsApp.
 const DESTINO='';
@@ -97,7 +97,7 @@ f.addEventListener('submit',async e=>{
   if(d.site)return;
   const falta=[['nome','Escreva seu nome.'],['email','Escreva um e-mail válido.'],['pais','Escolha o país.'],['cidade','Escreva sua cidade.'],['aceito','Marque o aceite para participar.']].find(([n])=>!f.elements[n].checkValidity()||(n!=='aceito'&&!f.elements[n].value.trim()));
   if(falta){erro.textContent=falta[1];f.elements[falta[0]].focus();return}
-  const msg='Oi Hector, quero indicar negócios sem site.\n\nNome: '+d.nome.trim()+'\nE-mail: '+d.email.trim()+'\nCidade: '+d.cidade.trim()+', '+d.pais+'\nAceito receber e-mails sobre a indicação.';
+  const msg='Oi, quero indicar negócios sem site.\n\nNome: '+d.nome.trim()+'\nE-mail: '+d.email.trim()+'\nCidade: '+d.cidade.trim()+', '+d.pais+'\nAceito receber e-mails sobre a indicação.';
   const zap='https://wa.me/5511926594857?text='+encodeURIComponent(msg);
   if(!DESTINO){location.href=zap;return}
   const b=f.querySelector('button');b.disabled=true;
