@@ -18,6 +18,9 @@ if(!fixa){let p=guarda();const forca=new URLSearchParams(location.search).get('p
 if(sel)sel.onchange=()=>{const v=guarda(sel.value)||sel.value;if(v==='pt')location.href='/pt/';else if(fixa)location.href='/?pais='+v;else pinta(v==='br'?'BRL':'EUR')};
 if(A.url)document.querySelectorAll('[data-entrar]').forEach(e=>e.hidden=false);
 const f=$('#f');if(!f)return;const erro=$('#erro');
+// Acabou o prazo: o selo some e o cadastro fecha sozinho, para a oferta não mentir.
+if($('[data-promo]')&&Date.now()>=Date.parse(A.fimPromo)){document.querySelectorAll('[data-promo]').forEach(e=>e.hidden=true);
+  const fim=document.createElement('h3'),p=document.createElement('p'),z=document.createElement('a');fim.textContent='A oferta de janeiro terminou';p.textContent='Fale com a gente para saber das próximas.';z.textContent='Chamar no WhatsApp';z.className='bt';z.href='https://wa.me/'+A.zap;f.replaceChildren(fim,p,z);return}
 if(!fixa){const fp=f.elements.pais;const ajusta=()=>{if(fp.value)pinta(fp.value==='Brasil'?'BRL':'EUR')};fp.onchange=ajusta}
 f.addEventListener('submit',async e=>{e.preventDefault();erro.textContent='';const x=f.elements;if(x.apelido.value)return;
   const falta=[['nome','Escreva seu nome.'],['email','Escreva um e-mail válido.'],['pais','Escolha o país.'],['cidade','Escreva a cidade.'],['termos','Aceite as regras do programa para participar.']].find(([n])=>!x[n].checkValidity()||(n!=='termos'&&!x[n].value.trim()));
