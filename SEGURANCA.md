@@ -39,7 +39,7 @@ Chaves secretas e senhas são digitadas pelo responsável direto nos sites. Nunc
 10. Na raiz do repositório: `python3 _fonte/montar-painel.py URL CHAVE_PUBLICAVEL CHAVE_DE_SITE`. Ele recusa chave secreta.
 11. Cloudflare Pages: projeto próprio, pasta `painel`, sem comando de build, domínio `painel.avantemkt.com.br`. Conferir os cabeçalhos com `curl -I`.
 12. Responsável: entrar no painel, criar a conta e ligar as 2 etapas em "Meus dados". Só depois, no SQL Editor: `insert into public.administradores (id) select id from auth.users where email = 'E-MAIL';`. O banco recusa quem ainda não ligou.
-13. Repetir a revisão no projeto real, sem dados reais: Turnstile, entrega dos e-mails, 2 etapas, cabeçalhos, e se a tabela `public.fatores` ganha uma linha quando alguém confirma o aplicativo. Sem essa linha, ninguém saca. Só então preencher `painel` em `a/config.js` e abrir.
+13. Repetir a revisão no projeto real, sem dados reais: Turnstile, entrega dos e-mails, 2 etapas, cabeçalhos, e se a tabela `public.fatores` ganha uma linha quando alguém confirma o aplicativo. Sem essa linha, ninguém saca. Testar também "Apagar dados" com uma pessoa de teste. Só então preencher `painel` em `a/config.js` e abrir.
 
 ## Dia a dia
 - Perdeu o celular: conferir quem é a pessoa por outro caminho, apagar o fator em Authentication, Users, e ela liga de novo. O saque espera 24 horas. Para a equipe, apagar também a linha em `administradores` e incluir de novo.
@@ -49,7 +49,7 @@ Chaves secretas e senhas são digitadas pelo responsável direto nos sites. Nunc
 - Prazo: `fim` em `programa`, igual a `fimPromo` em `a/config.js`. Quem recebeu convite antigo, sem data: `update public.perfis set sem_prazo = true where email = '...';`.
 
 ## Pontos conhecidos
-- A resposta do login na tela não diz quem tem conta. A API do próprio Supabase tem outros caminhos que podem dar pistas; o Turnstile dificulta o uso em massa.
+- Pela API do Supabase dá para descobrir, um por vez, se um e-mail tem conta. A tela não mostra, e o Turnstile dificulta fazer isso em massa. O responsável decide se aceita antes de abrir.
 - O mesmo negócio indicado uma vez pelo telefone e outra pelo e-mail, com nomes diferentes, não é percebido sozinho. A equipe confere ao anotar o pagamento.
 - O projeto grátis do Supabase pausa depois de cerca de 7 dias com pouca atividade.
 - Quem tem duas lojas com o mesmo contato recebe uma comissão só. Para a segunda, é preciso outro contato.

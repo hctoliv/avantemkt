@@ -25,9 +25,16 @@ create function public.chave(t text) returns text language sql immutable set sea
       case when split_part(t,'@',2) in ('gmail.com','googlemail.com') then replace(split_part(split_part(t,'@',1),'+',1),'.','')||'@gmail.com'
         else split_part(split_part(t,'@',1),'+',1)||'@'||split_part(t,'@',2) end
     when t ~ '^\+?[0-9 ().-]+$' and char_length(num) between 8 and 15 then num end from d $$;
--- O mesmo telefone com código do país, com número a mais ou sem o nono dígito continua sendo o mesmo.
+-- Celular do Brasil sem o 55 e sem o nono dígito, para 11 97777-6666 e 11 7777-6666 serem o mesmo. O DDD sempre fica.
+create function public.curto(k text) returns text language sql immutable set search_path = '' as $$
+  select regexp_replace(k, '^(55)?([1-9][1-9])9?([0-9]{8})$', '\2\3') $$;
+-- Barra a comissão: o mesmo e-mail, ou um telefone que contém o outro (código do país, número a mais).
 create function public.batem(a text, b text) returns boolean language sql immutable set search_path = '' as $$
-  select coalesce(a = b or (a !~ '@' and b !~ '@' and (strpos(a,b) > 0 or strpos(b,a) > 0 or right(a,8) = right(b,8))), false) $$;
+  select coalesce(a = b or (a !~ '@' and b !~ '@' and (strpos(a,b) > 0 or strpos(b,a) > 0
+    or strpos(public.curto(a),public.curto(b)) > 0 or strpos(public.curto(b),public.curto(a)) > 0)), false) $$;
+-- Só avisa: mesmos 8 últimos dígitos com DDD diferente podem ser dois negócios de verdade.
+create function public.parecem(a text, b text) returns boolean language sql immutable set search_path = '' as $$
+  select coalesce(a !~ '@' and b !~ '@' and right(a,8) = right(b,8), false) $$;
 
 -- Textos que a pessoa aceita. O painel mostra o texto daqui, e o aceite guarda só o código. Texto novo é linha nova.
 create table public.textos (
@@ -211,6 +218,8 @@ create function public.registro_fixo() returns trigger language plpgsql set sear
 $$ begin raise exception 'O registro não pode ser alterado.'; end $$;
 create trigger fixo before update or delete on public.registro for each row execute function public.registro_fixo();
 create trigger fixo_tudo before truncate on public.registro for each statement execute function public.registro_fixo();
+create trigger fixo before update or delete on public.textos for each row execute function public.registro_fixo();
+create trigger fixo_tudo before truncate on public.textos for each statement execute function public.registro_fixo();
 create trigger fixo before update or delete on public.aceites for each row execute function public.registro_fixo();
 create trigger fixo_tudo before truncate on public.aceites for each statement execute function public.registro_fixo();
 
@@ -277,7 +286,7 @@ end $$;
 create function public.receber_emails(p_sim boolean, p_codigo text) returns void language plpgsql security definer set search_path = '' as $$
 declare v_codigo text := (select texto_emails from public.programa);
 begin
-  if p_sim is null or p_codigo is distinct from v_codigo then raise exception 'O texto mudou. Recarregue a página e leia de novo.'; end if;
+  if p_sim is null or (p_sim and p_codigo is distinct from v_codigo) then raise exception 'O texto mudou. Recarregue a página e leia de novo.'; end if;
   update public.perfis set recebe_emails = p_sim where id = public.eu() and recebe_emails <> p_sim and apagado_em is null;
   if found then insert into public.aceites (pessoa, tipo, sim, codigo) values (public.eu(), 'emails', p_sim, v_codigo); end if;
 end $$;
@@ -296,6 +305,7 @@ begin
   if p_moeda is null or p_moeda not in ('EUR','BRL') then raise exception 'Escolha onde fica o negócio.'; end if;
   if not coalesce(public.texto_ok(btrim(p_negocio),2,120), false) or not coalesce(public.texto_ok(btrim(p_cidade),2,120), false) then raise exception 'Escreva o nome e a cidade do negócio, sem símbolos especiais.'; end if;
   if not coalesce(public.texto_ok(btrim(p_contato),3,160), false) or public.chave(p_contato) is null then raise exception 'Escreva um contato só: o WhatsApp com DDD ou o e-mail do dono.'; end if;
+  if p_moeda = 'BRL' and p_contato !~ '@' and char_length(public.chave(p_contato)) < 10 then raise exception 'Escreva o telefone com DDD.'; end if;
   if (select count(*) from public.indicacoes where pessoa = p.id and criada_em > now() - interval '24 hours') >= 20
   then raise exception 'Você chegou a 20 indicações em 24 horas. Tente de novo mais tarde.'; end if;
   insert into public.indicacoes (pessoa, negocio, cidade, contato, moeda, dono_autorizou) values (p.id, btrim(p_negocio), btrim(p_cidade), btrim(p_contato), p_moeda, true) returning id into n;
@@ -378,8 +388,8 @@ begin
   if not public.sou_admin() then raise exception 'Sem permissão.'; end if;
   if cardinality(p_ids) > 100 then raise exception 'Muitas de uma vez.'; end if;
   return query select i.id, public.comissao_de(i), i.valor_pago, (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'negocio', o.negocio, 'situacao', o.situacao, 'criada_em', o.criada_em,
-      'motivo', case when public.batem(i.chave, o.chave) then 'contato' else 'nome' end) order by o.id), '[]') from public.indicacoes o
-      where o.id <> i.id and (public.batem(i.chave, o.chave) or (lower(o.negocio) = lower(i.negocio) and lower(o.cidade) = lower(i.cidade))))
+      'motivo', case when public.batem(i.chave, o.chave) then 'contato' when public.parecem(i.chave, o.chave) then 'parecido' else 'nome' end) order by o.id), '[]') from public.indicacoes o
+      where o.id <> i.id and (public.batem(i.chave, o.chave) or public.parecem(i.chave, o.chave) or (lower(o.negocio) = lower(i.negocio) and lower(o.cidade) = lower(i.cidade))))
     from public.indicacoes i where i.id = any(p_ids);
 end $$;
 
