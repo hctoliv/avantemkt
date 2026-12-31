@@ -111,17 +111,21 @@ details,details:last-child{border-color:color-mix(in srgb,currentColor 40%,trans
 .resp button,.resp a,.cartao>button{font:600 16px Outfit,system-ui,sans-serif;min-height:46px;padding:9px 15px;border-radius:14px;border:1.5px solid var(--ch);background:#fff;color:var(--pr);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.resp button:hover,.resp a:hover{background:#EEF1F8}
 .resp .cheio,.resp .cheio:hover{background:var(--ch);color:var(--cht)}.resp .zap,.resp .zap:hover{background:#0f6f36;border-color:#0f6f36;color:#fff;width:100%;min-height:54px;font-size:18px}
 .resp input,.resp select{font:400 16px Outfit,system-ui,sans-serif;flex:1;min-width:0;min-height:48px;padding:10px 13px;border:1.5px solid #9aa0ae;border-radius:14px;background:#fff;color:var(--pr)}
-.dica{position:fixed;z-index:8;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 68px);background:#fff;color:var(--pr);border-radius:18px 18px 5px 18px;box-shadow:0 12px 40px rgb(6 7 11/.3);display:flex;align-items:center;max-width:290px}.dica button{border:0;background:none;color:inherit;cursor:pointer;font:500 16px/1.35 Outfit,sans-serif;padding:14px 0 14px 18px;text-align:left}.dica button+button{font-size:24px;padding:0;width:44px;height:44px;flex:none;text-align:center}
-@media(prefers-reduced-motion:no-preference){.papo{animation:abre .28s cubic-bezier(.2,.9,.3,1)}.falas p,.cartao,.dica{animation:abre .24s ease-out}.pontos i{animation:pula 1s infinite}.pontos i:nth-child(2){animation-delay:.15s}.pontos i:nth-child(3){animation-delay:.3s}}
+@media(prefers-reduced-motion:no-preference){.papo{animation:abre .28s cubic-bezier(.2,.9,.3,1)}.falas p,.cartao{animation:abre .24s ease-out}.pontos i{animation:pula 1s infinite}.pontos i:nth-child(2){animation-delay:.15s}.pontos i:nth-child(3){animation-delay:.3s}}
 @keyframes pula{30%{transform:translateY(-6px)}60%{transform:none}}
 @media(max-width:480px){.papo{right:0;left:0;bottom:0;width:100%;height:min(88dvh,680px);border-radius:24px 24px 0 0}.resp{padding-bottom:max(14px,env(safe-area-inset-bottom))}}
 .papo header .rosto{flex:none}
 
 /* Celulares do topo: saem da borda de baixo e são cortados por ela. A seção seguinte nunca repete a cor de trás deles. */
 .tels{overflow:hidden;height:min(82vw,430px)}.tels img,.tels img:nth-child(1),.tels img:nth-child(2){margin:0;align-self:flex-start;border-bottom:0;border-radius:24px 24px 0 0}.tels img:nth-child(1){margin-top:52px}.tels img:nth-child(2){margin-top:22px}
-@media(min-width:960px){.tels{height:auto;align-self:stretch}.tels img,.tels img:nth-child(1),.tels img:nth-child(2){width:48%;max-width:270px;margin:0;align-self:flex-end}.tels img:nth-child(1){margin-bottom:-96px}.tels img:nth-child(2){margin-bottom:-34px}}
+@media(min-width:960px){.tels{height:auto;align-self:stretch;position:relative}.tels img,.tels img:nth-child(1),.tels img:nth-child(2){position:absolute;margin:0;width:auto;max-width:none}.tels img:nth-child(1){height:86%;top:20%;left:0}.tels img:nth-child(2){height:94%;top:9%;right:0}
+.moto .tels img:nth-child(1),.br .tels img:nth-child(1){left:26px}.pt .tels img:nth-child(2){right:34px}.pt .txt p{max-width:25em}}
+@media(min-width:960px) and (max-height:760px){.txt{padding:26px 0 30px}h1 .n:not(.txtn){font-size:clamp(120px,13vw,170px);margin:10px 0 12px -.04em}h1{font-size:34px}.txt p{font-size:19px;margin:12px 0 20px}.txt .prazo{margin-top:14px}.hero .w{min-height:0}}
 .sec .proj figcaption span{color:inherit}
 @media(min-width:1200px){.pt .hero{background:linear-gradient(90deg,var(--c2) calc(50% - 116px),var(--c1) calc(50% - 116px))}}
 /* No Brasil a divisão não é meio a meio: a barra segue a proporção de 375 para 522. */
 :is(.br,.moto) .barra{grid-template-columns:1fr;grid-template-rows:375fr 522fr}:is(.br,.moto) .barra .nos{min-height:230px}:is(.br,.moto) .barra .voce{min-height:165px}
 @media(min-width:640px){:is(.br,.moto) .barra{grid-template-columns:375fr 522fr;grid-template-rows:auto}:is(.br,.moto) .barra div{min-height:250px!important}}
+@media(min-width:1280px) and (min-height:761px){.pt .tels{overflow:visible}.pt .tels img:nth-child(1){left:-70px}}
+@media(min-width:960px) and (max-height:620px){.txt{padding:18px 0 24px}.txt .sup{display:inline-block;margin-right:14px}.selo{margin-top:0;font-size:19px;padding:8px 13px}h1 .n:not(.txtn){font-size:clamp(112px,11.5vw,140px)}.txt p{margin:10px 0 16px}}
+@media(min-width:960px) and (max-width:1199px){.pt .txt .prazo{max-width:17em}}

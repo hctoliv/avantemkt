@@ -2,7 +2,7 @@
 // Não guarda nem envia nada sozinho; a pessoa manda a mensagem no WhatsApp ou segue para o painel.
 (()=>{'use strict';
 const P=window.AVANTE.pagina;if(!P)return;const {pt,x,el,parado,comissao:C,site:S,erros}=P,A=window.AVANTE,z='https://wa.me/'+A.zap;
-const L=pt?{botao:'Quer indicar?',auto:'Assistente automático',fechar:'Fechar',dica:'Conhece um negócio sem site ou com site antigo?',pergunte:'Escreva a sua dúvida',env:'Enviar',volta:'Voltar',menu:'Outra dúvida',
+const L=pt?{botao:'Quer indicar?',auto:'Assistente automático',fechar:'Fechar',pergunte:'Escreva a sua dúvida',env:'Enviar',volta:'Voltar',menu:'Outra dúvida',
   oi:'Olá! Sou o assistente da Avante MKT.',oi2:`Conhece um negócio sem site ou com site muito antigo? Por cada site vendido e pago, recebe ${C}.`,
   q:{ir:'Quero indicar',como:'Como funciona?',calc:'Quanto recebo?',dono:'O que digo ao dono?',conf:'É de confiança?'},
   antigo:'Conta, sim: site que não funciona bem no telemóvel, está desatualizado ou não abre como deve ser. Envie-nos o endereço e confirmamos se a indicação é válida.',
@@ -12,7 +12,7 @@ const L=pt?{botao:'Quer indicar?',auto:'Assistente automático',fechar:'Fechar',
   dono:'Pode copiar esta mensagem. Ela já diz que recebe comissão.',msg:`Olá, tudo bem? Conheço a Avante MKT, que cria sites para negócios sem site ou com site antigo, por ${S}. Posso dar-lhes o seu contacto? Se avançar, eu recebo uma comissão.`,copia:'Copiar mensagem',copiou:'Copiada',
   tipo:'Boa! Que tipo de negócio é?',tipos:['Café ou restaurante','Barbearia','Cabeleireiro','Oficina','Loja','Outro'],cidade:'Em que cidade fica?',pais:'Em que país fica?',nome:'Agora os seus dados. Como se chama?',email:'Qual é o seu e-mail?',termos:'Leu e aceita as regras do programa e a política de privacidade?',aceito:'Li e aceito',regras:'Regras',priv:'Privacidade',emails:'Aceita receber e-mails da Avante MKT sobre indicações? Pode cancelar quando quiser.',sim:'Sim',nn:'Não',
   confere:'Confirme se está tudo certo.',resumo:'A sua indicação',r:['Negócio','Local','Nome','E-mail','E-mails da Avante'],vai:'Enviar no WhatsApp',cria:'Criar a minha conta',corrige:'Corrigir',fim:'Falta só carregar em enviar no WhatsApp. Respondemos por lá.',fimp:'Falta confirmar o seu e-mail para criar a conta.',linha:'Tipo de negócio'}
- :{botao:'Quer indicar?',auto:'Assistente automático',fechar:'Fechar',dica:'Conhece um negócio sem site ou com site antigo?',pergunte:'Escreva sua dúvida',env:'Enviar',volta:'Voltar',menu:'Outra dúvida',
+ :{botao:'Quer indicar?',auto:'Assistente automático',fechar:'Fechar',pergunte:'Escreva sua dúvida',env:'Enviar',volta:'Voltar',menu:'Outra dúvida',
   oi:'Oi! Sou o assistente da Avante MKT.',oi2:`Conhece um negócio sem site ou com site muito antigo? A cada site vendido e pago, você recebe ${C}.`,
   q:{ir:'Quero indicar',como:'Como funciona?',calc:'Quanto eu recebo?',dono:'O que falo pro dono?',conf:'É confiável?'},
   antigo:'Conta, sim: site que não funciona bem no celular, está desatualizado ou não abre direito. Mande o endereço, e a gente confirma se a indicação vale.',
@@ -65,12 +65,10 @@ const resumo=async v=>{await diz(L.confere);const d=[tipo,x.cidade.value+', '+x.
   poe(el('div',{className:'cartao'},el('b',{textContent:L.resumo}),el('dl',{},...d.map((t,n)=>el('div',{},el('dt',{textContent:L.r[n]}),el('dd',{textContent:t}))))));poe(el('p',{textContent:A.painel?L.fimp:L.fim}));
   const a=A.painel?el('a',{textContent:L.cria,href:P.painel(),className:'cheio'}):lk(L.vai,P.zap('\n'+L.linha+': '+tipo),'zap');controles(a,fichas(bt(L.corrige,()=>{i=0;passo()}),bt(L.menu,()=>{anda(0);ops()})))};
 
-let aberto=false;const dica=el('div',{className:'dica',hidden:true},bt(L.dica,()=>mostra(true)),bt('×',()=>{dica.hidden=true}));dica.lastChild.setAttribute('aria-label',L.fechar);B.append(dica);
-const mostra=async v=>{papo.hidden=!v;chama.hidden=v;dica.hidden=true;chama.setAttribute('aria-expanded',v);if(!v){chama.focus({preventScroll:true});return}
+let aberto=false;
+const mostra=async v=>{papo.hidden=!v;chama.hidden=v;chama.setAttribute('aria-expanded',v);if(!v){chama.focus({preventScroll:true});return}
   if(!aberto){aberto=true;fecha.focus();await diz(L.oi,L.oi2);ops()}else(resp.querySelector('input,select,button,a')||fecha).focus()};
 papo.addEventListener('keydown',e=>{if(e.key==='Escape')mostra(false)});
-const peq=matchMedia('(max-width:640px)'),vis=new Map();let noForm=true;const ve=()=>{noForm=vis.get('cadastro')||(peq.matches&&vis.get('hero'));chama.classList.toggle('some',!!noForm);if(noForm)dica.hidden=true};
+const peq=matchMedia('(max-width:640px)'),vis=new Map();const ve=()=>chama.classList.toggle('some',!!(vis.get('cadastro')||(peq.matches&&vis.get('hero'))));
 const obs=new IntersectionObserver(l=>{l.forEach(o=>vis.set(o.target.id||'hero',o.isIntersecting));ve()},{threshold:.12});obs.observe(document.querySelector('#cadastro'));obs.observe(document.querySelector('.hero'));
-let ja=false;try{ja=sessionStorage.getItem('dica')}catch(_){}
-if(!ja)setTimeout(()=>{if(aberto||noForm)return;dica.hidden=false;try{sessionStorage.setItem('dica','1')}catch(_){}},7000);
 })();
