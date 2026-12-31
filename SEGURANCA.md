@@ -45,7 +45,7 @@ Chaves secretas e senhas são digitadas pelo responsável direto nos sites. Nunc
 - Perdeu o celular: conferir quem é a pessoa por outro caminho, apagar o fator em Authentication, Users, e ela liga de novo. O saque espera 24 horas. Para a equipe, apagar também a linha em `administradores` e incluir de novo.
 - Mudou a tarifa: `insert into public.tarifas (moeda, preco, comissao) values (...)`. A linha velha fica e vale para as indicações antigas.
 - Mudaram as regras: trocar `versaoTermos` em `a/config.js`, a versão em `banco/001_plataforma.sql` e, no projeto real, `versao_termos` em `programa`. Todos aceitam de novo antes de indicar.
-- Prazo: `fim_geral` em `programa`. Motoboys não têm prazo.
+- Prazo: `fim` em `programa`, igual a `fimPromo` em `a/config.js`. Quem recebeu convite antigo, sem data: `update public.perfis set sem_prazo = true where email = '...';`.
 
 ## Pontos conhecidos
 - O projeto grátis do Supabase pausa depois de cerca de 7 dias com pouca atividade.

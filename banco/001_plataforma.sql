@@ -32,9 +32,9 @@ create function public.batem(a text[], b text[]) returns boolean language sql im
 create table public.programa (
   unica boolean primary key default true check (unica),
   versao_termos text not null check (char_length(versao_termos) between 1 and 20),
-  fim_geral timestamptz not null -- motoboys não têm prazo
+  fim timestamptz not null -- depois disso ninguém indica, só quem tem sem_prazo
 );
-insert into public.programa (versao_termos, fim_geral) values ('2026-12-31-2', '2027-02-01T03:00:00Z');
+insert into public.programa (versao_termos, fim) values ('2026-12-31-2', '2027-02-01T03:00:00Z');
 
 -- Tarifa nova é linha nova. Vale a do dia da indicação (B2).
 create table public.tarifas (
@@ -65,6 +65,7 @@ create table public.perfis (
   recebe_emails boolean not null default false,
   pagina text check (pagina ~ '^/[a-z0-9/._-]{0,59}$'),
   origem text check (origem ~ '^[a-z0-9-]{1,40}$'),
+  sem_prazo boolean not null default false, -- convites antigos, sem data: a equipe liga pelo SQL Editor
   bloqueado boolean not null default false,
   apagado_em timestamptz,
   criado_em timestamptz not null default now()
@@ -167,7 +168,7 @@ create function public.minha_situacao() returns jsonb language sql stable securi
     'equipe', exists (select 1 from public.administradores where id = public.eu()), 'admin', public.sou_admin(),
     'perfil', exists (select 1 from public.perfis where id = public.eu()),
     'termos_em_dia', exists (select 1 from public.perfis p, public.programa g where p.id = public.eu() and p.versao_termos = g.versao_termos),
-    'versao_termos', (select versao_termos from public.programa), 'fim_geral', (select fim_geral from public.programa)) $$;
+    'versao_termos', (select versao_termos from public.programa), 'fim', (select fim from public.programa)) $$;
 
 -- ===== Registro =====
 
@@ -259,7 +260,7 @@ begin
   select * into g from public.programa;
   if p.versao_termos <> g.versao_termos then raise exception 'As regras mudaram. Recarregue a página, leia e aceite de novo.'; end if;
   if p.canal = 'motoboy' and p_moeda is distinct from 'BRL' then raise exception 'O programa dos motoboys vale para negócios no Brasil.'; end if;
-  if p.canal <> 'motoboy' and now() >= g.fim_geral then raise exception 'O prazo para novas indicações terminou. Fale com a gente.'; end if;
+  if now() >= g.fim and not p.sem_prazo then raise exception 'O prazo para novas indicações terminou. Fale com a gente.'; end if;
   if p_autorizou is not true then raise exception 'Confirme que o dono autorizou.'; end if;
   if p_moeda is null or p_moeda not in ('EUR','BRL') then raise exception 'Escolha onde fica o negócio.'; end if;
   if not coalesce(public.texto_ok(btrim(p_negocio),2,120), false) or not coalesce(public.texto_ok(btrim(p_cidade),2,120), false) then raise exception 'Escreva o nome e a cidade do negócio, sem símbolos especiais.'; end if;

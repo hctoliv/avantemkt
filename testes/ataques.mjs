@@ -21,6 +21,7 @@ const libera=(adm,id,moeda='EUR',c=250)=>rpc(adm.t,'admin_liberar',{p_id:id,p_mo
 let VER;
 try{await L.liga();VER=L.sql('select versao_termos from programa');
 ok('A versão das regras é a mesma no site e no banco',fs.readFileSync(new URL('../a/config.js',import.meta.url),'utf8').includes(`versaoTermos:'${VER}'`),VER);
+ok('O prazo é o mesmo no site e no banco',+L.sql('select extract(epoch from fim)::bigint from programa')*1000===Date.parse(fs.readFileSync(new URL('../a/config.js',import.meta.url),'utf8').match(/fimPromo:'([^']+)'/)[1]));
 parte('LOGIN');
 {const a='nova@example.com',r1=await http('/auth/v1/otp',{b:{email:a,create_user:true}});await L.carta(a);
  ok('E-mail sem confirmação não cria perfil',L.sql('select count(*) from perfis')==='0');
@@ -57,7 +58,7 @@ const i1=await passa('Ana indica',indica(ana.t));
 ok('Bia não vê a indicação da Ana',(await le(bia.t,'indicacoes')).j.length===0);ok('Bia vê só o próprio perfil',(await le(bia.t,'perfis')).j.length===1);
 ok('Bia não acha a Ana filtrando pelo número',(await le(bia.t,'perfis?id=eq.'+ana.id)).j.length===0);ok('Bia não vê o registro',(await le(bia.t,'registro')).j.length===0);
 for(const t of['administradores','aceites','programa'])await barra('Ler a tabela '+t,le(bia.t,t));
-for(const[t,m,b]of[['indicacoes','POST',{negocio:'YY',cidade:'Braga',contato:'912345678',moeda:'EUR',dono_autorizou:true,pessoa:ana.id}],['indicacoes?id=eq.'+i1,'PATCH',{comissao:999}],['indicacoes?id=eq.'+i1,'DELETE'],['saques','POST',{pessoa:bia.id,moeda:'EUR',valor:500}],['tarifas','PATCH',{comissao:500}],['perfis?id=eq.'+bia.id,'PATCH',{bloqueado:false}],['administradores','POST',{id:bia.id}],['aceites','POST',{pessoa:ana.id}],['registro','DELETE'],['programa','PATCH',{fim_geral:'2030-01-01'}]])
+for(const[t,m,b]of[['indicacoes','POST',{negocio:'YY',cidade:'Braga',contato:'912345678',moeda:'EUR',dono_autorizou:true,pessoa:ana.id}],['indicacoes?id=eq.'+i1,'PATCH',{comissao:999}],['indicacoes?id=eq.'+i1,'DELETE'],['saques','POST',{pessoa:bia.id,moeda:'EUR',valor:500}],['tarifas','PATCH',{comissao:500}],['perfis?id=eq.'+bia.id,'PATCH',{bloqueado:false}],['administradores','POST',{id:bia.id}],['aceites','POST',{pessoa:ana.id}],['registro','DELETE'],['programa','PATCH',{fim:'2030-01-01'}]])
  await barra('Escrever direto: '+m+' '+t.split('?')[0],http('/rest/v1/'+t,{t:ana.t,m,b,h:{prefer:'return=representation'}}));
 for(const n of['comissao_de','admin_pega','sessao','tem_fator','chaves','anotar'])await barra('Chamar função interna '+n,rpc(ana.t,n));
 for(const[n,b]of[['admin_situacao',{p_id:i1,p_situacao:'em conversa'}],['admin_pagou',{p_id:i1,p_moeda:'EUR',p_valor:500}],['admin_liberar',{p_id:i1,p_moeda:'EUR',p_comissao:250}],['admin_desfazer',{p_id:i1}],['admin_conferir',{p_ids:[i1]}],['admin_saque',{p_id:1,p_situacao:'pago'}],['admin_bloquear',{p_id:bia.id,p_sim:true}],['admin_apagar_pessoa',{p_id:bia.id}]])await barra('Pessoa comum usa '+n,rpc(ana.t,n,b),'Sem permissão');
@@ -78,7 +79,7 @@ await barra('Motoboy pede comissão em euro',indica(leo.t,{p_moeda:'EUR'}));awai
 {const l=await entra('lote@example.com');await perfil(l.t);const r=await Promise.all(Array.from({length:30},(_,n)=>indica(l.t,{p_negocio:'L'+n,p_contato:'96'+(1000000+n)})));ok('30 indicações ao mesmo tempo: passam 20',r.filter(x=>x.s<300).length===20,r.map(x=>x.s))}
 L.sql("update programa set versao_termos='2027-01-05'");await barra('Regras novas: precisa aceitar de novo',indica(ana.t,{p_contato:nova()}),'regras');await passa('Aceita a versão nova',rpc(ana.t,'aceitar_termos',{p_termos:'2027-01-05'}));await passa('E volta a indicar',indica(ana.t,{p_contato:nova()}));
 L.sql("update programa set versao_termos='"+VER+"'");await rpc(ana.t,'aceitar_termos',{p_termos:VER});
-L.sql("update programa set fim_geral=now()-interval '1 minute'");await barra('B5: indicar depois do prazo',indica(ana.t,{p_contato:nova()}),'prazo');await passa('Motoboy segue sem prazo',indica(leo.t,{p_moeda:'BRL',p_contato:nova()}));L.sql("update programa set fim_geral=now()+interval '30 days'");
+L.sql("update programa set fim=now()-interval '1 minute'");await barra('B5: indicar depois do prazo',indica(ana.t,{p_contato:nova()}),'prazo');await barra('O prazo vale também para motoboy',indica(leo.t,{p_moeda:'BRL',p_contato:nova()}),'prazo');L.sql(`update perfis set sem_prazo=true where id='${leo.id}'`);await passa('Convite antigo, sem data, continua valendo',indica(leo.t,{p_moeda:'BRL',p_contato:nova()}));L.sql("update programa set fim=now()+interval '30 days'");
 
 parte('EQUIPE E 2 ETAPAS');
 const adm=await entra('equipe@example.com');await perfil(adm.t,{p_nome:'Equipe Teste'});
