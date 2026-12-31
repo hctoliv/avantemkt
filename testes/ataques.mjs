@@ -1,5 +1,5 @@
 // Mini ataques contra a cópia fechada (testes/laboratorio.mjs). Rodar: node testes/ataques.mjs
-import * as L from './laboratorio.mjs';import crypto from 'node:crypto';
+import * as L from './laboratorio.mjs';import fs from 'node:fs';
 const U=L.URL_LAB,R=[];let seq=0;
 const ok=(t,c,d='')=>{R.push([!!c,t]);console.log((c?'ok     ':'FALHA  ')+t+(c?'':'  -> '+JSON.stringify(d)))};
 const parte=t=>console.log('\n'+t);
@@ -8,7 +8,7 @@ const rpc=(t,n,b={})=>http('/rest/v1/rpc/'+n,{t,b}),le=(t,q)=>http('/rest/v1/'+q
 const barra=async(t,p,msg)=>{const r=await p;ok(t,r.s>=400&&(!msg||JSON.stringify(r.j).includes(msg)),r)};
 const passa=async(t,p)=>{const r=await p;ok(t,r.s<300,r);return r.j};
 async function entra(email){const t0=Date.now();let r=await http('/auth/v1/otp',{b:{email,create_user:true}});if(r.s===429){await L.dorme(1100);r=await http('/auth/v1/otp',{b:{email,create_user:true}})}const c=await L.carta(email,t0);if(!c)throw Error('sem e-mail para '+email+' '+JSON.stringify(r));const v=await http('/auth/v1/verify',{b:{email,token:c.codigo,type:'email'}});if(!v.j.access_token)throw Error(JSON.stringify(v));return{email,t:v.j.access_token,rt:v.j.refresh_token,id:v.j.user.id}}
-const perfil=(t,x={})=>rpc(t,'criar_perfil',{p_nome:'Pessoa Teste',p_pais:'Portugal',p_cidade:'Braga',p_canal:'geral',p_termos:'2026-12-31',p_emails:false,p_emails_texto:null,p_pagina:'/pt/',p_origem:null,...x});
+const perfil=(t,x={})=>rpc(t,'criar_perfil',{p_nome:'Pessoa Teste',p_pais:'Portugal',p_cidade:'Braga',p_canal:'geral',p_termos:VER,p_emails:false,p_emails_texto:null,p_pagina:'/pt/',p_origem:null,...x});
 async function duas(p){const f=(await http('/auth/v1/factors',{t:p.t,b:{factor_type:'totp',friendly_name:'x'}})).j;p.fator=f.id;p.seg=f.totp.secret;return codigo(p)}
 async function codigo(p){const ip='10.2.0.'+(seq++&255);for(let i=0;i<4;i++){const c=(await http(`/auth/v1/factors/${p.fator}/challenge`,{t:p.t,ip})).j;const v=await http(`/auth/v1/factors/${p.fator}/verify`,{t:p.t,ip,b:{challenge_id:c.id,code:L.totp(p.seg)}});p.erro=v.j;if(v.j.access_token){p.t1=p.t;p.t=v.j.access_token;return p}await L.dorme(500)}throw Error('totp '+JSON.stringify(p.erro))}
 const indica=(t,x={})=>rpc(t,'indicar',{p_negocio:'Padaria X',p_cidade:'Braga',p_contato:'+351 912 345 678',p_moeda:'EUR',p_autorizou:true,...x});
@@ -18,7 +18,9 @@ const nova=(()=>{let n=0;return()=>'9'+String(20000000+ ++n*7919)})();
 async function vende(adm,p,x={},moeda='EUR',valor=500){const r=await indica(p.t,{p_contato:nova(),p_negocio:'Loja '+seq,...x});if(r.s>299)throw Error(JSON.stringify(r));const id=r.j;await rpc(adm.t,'admin_situacao',{p_id:id,p_situacao:'em conversa'});await rpc(adm.t,'admin_situacao',{p_id:id,p_situacao:'fechada'});const q=await rpc(adm.t,'admin_pagou',{p_id:id,p_moeda:moeda,p_valor:valor});if(q.s>299)throw Error(JSON.stringify(q));return id}
 const libera=(adm,id,moeda='EUR',c=250)=>rpc(adm.t,'admin_liberar',{p_id:id,p_moeda:moeda,p_comissao:c});
 
-try{await L.liga();
+let VER;
+try{await L.liga();VER=L.sql('select versao_termos from programa');
+ok('A versão das regras é a mesma no site e no banco',fs.readFileSync(new URL('../a/config.js',import.meta.url),'utf8').includes(`versaoTermos:'${VER}'`),VER);
 parte('LOGIN');
 {const a='nova@example.com',r1=await http('/auth/v1/otp',{b:{email:a,create_user:true}});await L.carta(a);
  ok('E-mail sem confirmação não cria perfil',L.sql('select count(*) from perfis')==='0');
@@ -48,7 +50,7 @@ for(const[n,v]of[['quebra de linha','Ana\nEquipe Avante'],['texto invertido','An
 await passa('Conta certa é criada',perfil(bia.t,{p_nome:'Bia Exemplo',p_emails:true,p_emails_texto:'Aceito receber e-mails'}));
 await barra('Criar o perfil duas vezes',perfil(bia.t));
 await passa('Motoboy é criado',perfil(leo.t,{p_nome:'Leo Moto',p_canal:'motoboy',p_pais:'Brasil',p_cidade:'São Paulo'}));
-ok('Aceites guardados com texto e data',L.sql(`select string_agg(tipo||':'||texto,',' order by id) from aceites where pessoa='${bia.id}'`)==='termos:2026-12-31,emails:Aceito receber e-mails');
+ok('Aceites guardados com texto e data',L.sql(`select string_agg(tipo||':'||texto,',' order by id) from aceites where pessoa='${bia.id}'`)==='termos:'+VER+',emails:Aceito receber e-mails');
 
 parte('LER E ESCREVER O QUE É DOS OUTROS');
 const i1=await passa('Ana indica',indica(ana.t));
@@ -75,7 +77,7 @@ await barra('Contato sem telefone nem e-mail',indica(ana.t,{p_contato:'fala com 
 await barra('Motoboy pede comissão em euro',indica(leo.t,{p_moeda:'EUR'}));await passa('Motoboy indica em real',indica(leo.t,{p_moeda:'BRL',p_contato:'(11) 98888-7777'}));
 {const l=await entra('lote@example.com');await perfil(l.t);const r=await Promise.all(Array.from({length:30},(_,n)=>indica(l.t,{p_negocio:'L'+n,p_contato:'96'+(1000000+n)})));ok('30 indicações ao mesmo tempo: passam 20',r.filter(x=>x.s<300).length===20,r.map(x=>x.s))}
 L.sql("update programa set versao_termos='2027-01-05'");await barra('Regras novas: precisa aceitar de novo',indica(ana.t,{p_contato:nova()}),'regras');await passa('Aceita a versão nova',rpc(ana.t,'aceitar_termos',{p_termos:'2027-01-05'}));await passa('E volta a indicar',indica(ana.t,{p_contato:nova()}));
-L.sql("update programa set versao_termos='2026-12-31'");await rpc(ana.t,'aceitar_termos',{p_termos:'2026-12-31'});
+L.sql("update programa set versao_termos='"+VER+"'");await rpc(ana.t,'aceitar_termos',{p_termos:VER});
 L.sql("update programa set fim_geral=now()-interval '1 minute'");await barra('B5: indicar depois do prazo',indica(ana.t,{p_contato:nova()}),'prazo');await passa('Motoboy segue sem prazo',indica(leo.t,{p_moeda:'BRL',p_contato:nova()}));L.sql("update programa set fim_geral=now()+interval '30 days'");
 
 parte('EQUIPE E 2 ETAPAS');

@@ -2,7 +2,7 @@
 name: Ataques de teste
 on:
   push:
-    paths: ['banco/**','painel/**','testes/**','_fonte/montar-painel.py','.github/workflows/ataques.yml']
+    paths: ['a/config.js','banco/**','painel/**','testes/**','_fonte/montar-painel.py','.github/workflows/ataques.yml']
   schedule: [{cron: '0 9 * * *'}] # todo dia às 6h de São Paulo, só quando este arquivo estiver no ramo principal
 permissions: {contents: read}
 jobs:

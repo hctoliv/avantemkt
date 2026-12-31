@@ -44,7 +44,7 @@ Chaves secretas e senhas são digitadas pelo responsável direto nos sites. Nunc
 ## Dia a dia
 - Perdeu o celular: conferir quem é a pessoa por outro caminho, apagar o fator em Authentication, Users, e ela liga de novo. O saque espera 24 horas. Para a equipe, apagar também a linha em `administradores` e incluir de novo.
 - Mudou a tarifa: `insert into public.tarifas (moeda, preco, comissao) values (...)`. A linha velha fica e vale para as indicações antigas.
-- Mudaram as regras: trocar `versao_termos` em `programa`. Todos aceitam de novo antes de indicar.
+- Mudaram as regras: trocar `versaoTermos` em `a/config.js`, a versão em `banco/001_plataforma.sql` e, no projeto real, `versao_termos` em `programa`. Todos aceitam de novo antes de indicar.
 - Prazo: `fim_geral` em `programa`. Motoboys não têm prazo.
 
 ## Pontos conhecidos

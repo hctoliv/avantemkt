@@ -34,7 +34,7 @@ create table public.programa (
   versao_termos text not null check (char_length(versao_termos) between 1 and 20),
   fim_geral timestamptz not null -- motoboys não têm prazo
 );
-insert into public.programa (versao_termos, fim_geral) values ('2026-12-31', '2027-02-01T03:00:00Z');
+insert into public.programa (versao_termos, fim_geral) values ('2026-12-31-2', '2027-02-01T03:00:00Z');
 
 -- Tarifa nova é linha nova. Vale a do dia da indicação (B2).
 create table public.tarifas (
