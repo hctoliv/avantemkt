@@ -14,27 +14,36 @@ alter default privileges in schema public revoke all on sequences from anon, aut
 -- Texto de gente: tamanho certo, com letra ou número, sem quebra de linha nem caractere que esconde ou inverte (B9).
 create function public.texto_ok(t text, menor int, maior int) returns boolean language sql immutable set search_path = '' as $$
   select t is null or (t = btrim(t) and char_length(t) between menor and maior and t ~ '[[:alnum:]]'
-    and t !~ '[\u0001-\u001F\u007F-\u009F\u00AD\u061C\u180E\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]') $$;
+    and t !~ '[\u0001-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFFB\U000E0000-\U000E0FFF]') $$;
 
--- Tira do contato os e-mails e telefones, num formato que dá para comparar (M1).
-create function public.chaves(t text) returns text[] language sql immutable set search_path = '' as $$
-  with n as (select normalize(coalesce(t,''), NFKC) as t),
-  e as (select lower(rtrim(m[1],'.')) as k from n, regexp_matches(n.t, '([^\s<>,;:()/]+@[^\s<>,;:()/]+\.[^\s<>,;:()/]+)', 'g') m),
-  f as (select ltrim(regexp_replace(m[1],'[^0-9]','','g'),'0') as k
-        from n, regexp_matches(regexp_replace(n.t,'[^\s<>,;:()/]+@[^\s<>,;:()/]+',' ; ','g'), '([0-9][0-9\s().-]{6,}[0-9])', 'g') m)
-  select coalesce(array_agg(distinct k order by k), '{}') from (select k from e union all select k from f where char_length(k) >= 8) x $$;
--- 912 345 678 e +351 912 345 678 são o mesmo telefone: um termina com o outro.
-create function public.batem(a text[], b text[]) returns boolean language sql immutable set search_path = '' as $$
-  select exists (select 1 from unnest(a) x, unnest(b) y where x = y
-    or (x !~ '@' and y !~ '@' and (right(x, char_length(y)) = y or right(y, char_length(x)) = x))) $$;
+-- O contato é um telefone só ou um e-mail só. Aqui ele vira um formato que dá para comparar (M1). Outra coisa dá nulo.
+create function public.chave(t text) returns text language sql immutable set search_path = '' as $$
+  with n as (select lower(btrim(normalize(t, NFKC))) as t),
+  d as (select t, ltrim(regexp_replace(replace(t,'(0)',''),'[^0-9]','','g'),'0') as num from n)
+  select case
+    when t ~ '^[a-z0-9._%+''-]+@[a-z0-9.-]+\.[a-z]{2,}$' then
+      case when split_part(t,'@',2) in ('gmail.com','googlemail.com') then replace(split_part(split_part(t,'@',1),'+',1),'.','')||'@gmail.com'
+        else split_part(split_part(t,'@',1),'+',1)||'@'||split_part(t,'@',2) end
+    when t ~ '^\+?[0-9 ().-]+$' and char_length(num) between 8 and 15 then num end from d $$;
+-- O mesmo telefone com código do país, com número a mais ou sem o nono dígito continua sendo o mesmo.
+create function public.batem(a text, b text) returns boolean language sql immutable set search_path = '' as $$
+  select coalesce(a = b or (a !~ '@' and b !~ '@' and (strpos(a,b) > 0 or strpos(b,a) > 0 or right(a,8) = right(b,8))), false) $$;
+
+-- Textos que a pessoa aceita. O painel mostra o texto daqui, e o aceite guarda só o código. Texto novo é linha nova.
+create table public.textos (
+  codigo text primary key check (codigo ~ '^[a-z0-9-]{1,20}$'),
+  texto text not null check (char_length(texto) between 1 and 300)
+);
+insert into public.textos values ('emails-1','Aceito receber e-mails da Avante MKT sobre indicações. Posso sair quando quiser.');
 
 -- Regras do programa: uma linha só.
 create table public.programa (
   unica boolean primary key default true check (unica),
   versao_termos text not null check (char_length(versao_termos) between 1 and 20),
+  texto_emails text not null references public.textos(codigo),
   fim timestamptz not null -- depois disso ninguém indica, só quem tem sem_prazo
 );
-insert into public.programa (versao_termos, fim) values ('2026-12-31-2', '2027-02-01T03:00:00Z');
+insert into public.programa (versao_termos, texto_emails, fim) values ('2026-12-31-2', 'emails-1', '2027-02-01T03:00:00Z');
 
 -- Tarifa nova é linha nova. Vale a do dia da indicação (B2).
 create table public.tarifas (
@@ -72,13 +81,13 @@ create table public.perfis (
 );
 create index on public.perfis (criado_em desc);
 
--- Prova de cada sim e de cada não, com o texto que a pessoa viu.
+-- Prova de cada sim e de cada não. O código é a versão das regras ou o texto em public.textos, sempre escolhido pelo banco.
 create table public.aceites (
   id bigint generated always as identity primary key,
   pessoa uuid not null references public.perfis(id) on delete restrict,
   tipo text not null check (tipo in ('termos','emails')),
   sim boolean not null,
-  texto text not null check (char_length(texto) between 1 and 300),
+  codigo text not null,
   quando timestamptz not null default now()
 );
 create index on public.aceites (pessoa, quando desc);
@@ -111,7 +120,7 @@ create table public.indicacoes (
   negocio text not null check (public.texto_ok(negocio,2,120)),
   cidade text not null check (public.texto_ok(cidade,2,120)),
   contato text check (public.texto_ok(contato,3,160)),
-  chaves text[] not null generated always as (public.chaves(contato)) stored,
+  chave text generated always as (public.chave(contato)) stored,
   moeda text not null check (moeda in ('EUR','BRL')), -- a pessoa sugere, a equipe confirma no pagamento
   dono_autorizou boolean not null check (dono_autorizou),
   situacao text not null default 'recebida' check (situacao in ('recebida','em conversa','fechada','cliente pagou','liberada','nao fechou')),
@@ -120,6 +129,7 @@ create table public.indicacoes (
   liberada_em timestamptz,
   saque_id bigint references public.saques(id) on delete restrict, -- em que saque esta comissão entrou
   criada_em timestamptz not null default now(),
+  check (contato is null or chave is not null),
   check ((situacao = 'liberada') = (comissao > 0)),
   check ((situacao = 'liberada') = (liberada_em is not null)),
   check ((situacao in ('cliente pagou','liberada')) = (valor_pago is not null)),
@@ -129,6 +139,13 @@ create table public.indicacoes (
 create index on public.indicacoes (pessoa, id desc);
 create index on public.indicacoes (situacao, id);
 create index on public.indicacoes (saque_id);
+
+-- A hora em que cada aplicativo autenticador foi confirmado. O created_at do Supabase é a hora do cadastro, não serve.
+create table public.fatores (
+  id uuid primary key,
+  pessoa uuid not null,
+  confirmado_em timestamptz not null default now()
+);
 
 create table public.registro (
   id bigint generated always as identity primary key,
@@ -159,7 +176,8 @@ create function public.eu() returns uuid language sql stable security definer se
 -- Equipe: 2 etapas nas últimas 12 horas (B6), com o mesmo aplicativo que foi conferido na entrada (A2).
 create function public.sou_admin() returns boolean language sql stable security definer set search_path = '' as $$
   select coalesce(auth.jwt()->>'aal','') = 'aal2' and coalesce(public.segunda_etapa_em() > now() - interval '12 hours', false)
-    and exists (select 1 from public.administradores a join auth.mfa_factors f on f.id = a.fator and f.user_id = a.id and f.status = 'verified' where a.id = public.eu()) $$;
+    and exists (select 1 from public.administradores a join auth.mfa_factors f on f.id = a.fator and f.user_id = a.id and f.status = 'verified'
+      join public.perfis p on p.id = a.id and not p.bloqueado and p.apagado_em is null where a.id = public.eu()) $$; -- bloquear tira da equipe (N2)
 
 -- O painel chama isto primeiro para saber que tela mostrar.
 create function public.minha_situacao() returns jsonb language sql stable security definer set search_path = '' as $$
@@ -168,13 +186,14 @@ create function public.minha_situacao() returns jsonb language sql stable securi
     'equipe', exists (select 1 from public.administradores where id = public.eu()), 'admin', public.sou_admin(),
     'perfil', exists (select 1 from public.perfis where id = public.eu()),
     'termos_em_dia', exists (select 1 from public.perfis p, public.programa g where p.id = public.eu() and p.versao_termos = g.versao_termos),
-    'versao_termos', (select versao_termos from public.programa), 'fim', (select fim from public.programa)) $$;
+    'versao_termos', g.versao_termos, 'fim', g.fim, 'codigo_emails', t.codigo, 'texto_emails', t.texto)
+  from public.programa g join public.textos t on t.codigo = g.texto_emails $$;
 
 -- ===== Registro =====
 
 -- Sem nome, negócio nem contato: o registro não pode ser apagado, então não guarda dado de ninguém.
 create function public.anotar() returns trigger language plpgsql security definer set search_path = '' as $$
-declare fora text[] := '{contato,chaves,negocio,cidade}';
+declare fora text[] := '{contato,chave,negocio,cidade}';
 begin
   insert into public.registro (quem, tabela, acao, antes, depois)
   values (auth.uid(), tg_table_name, tg_op,
@@ -206,6 +225,16 @@ create function public.email_mudou() returns trigger language plpgsql security d
 $$ begin update public.perfis set email = new.email where id = new.id and apagado_em is null; return null; end $$;
 create trigger ao_mudar_email after update of email on auth.users for each row when (old.email is distinct from new.email) execute function public.email_mudou();
 
+create function public.fator_mudou() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' then delete from public.fatores where id = old.id; return null; end if;
+  if new.status = 'verified' and (tg_op = 'INSERT' or old.status is distinct from new.status) then
+    insert into public.fatores (id, pessoa) values (new.id, new.user_id) on conflict (id) do update set confirmado_em = now(), pessoa = excluded.pessoa;
+  end if;
+  return null;
+end $$;
+create trigger fator_mudou after insert or update or delete on auth.mfa_factors for each row execute function public.fator_mudou();
+
 -- Só entra na equipe quem já confirmou um aplicativo autenticador (A2).
 create function public.equipe_com_fator() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -219,13 +248,13 @@ create trigger com_fator before insert or update on public.administradores for e
 -- ===== O que a pessoa faz =====
 
 -- O perfil nasce aqui, no primeiro acesso, com o e-mail já confirmado (M3).
-create function public.criar_perfil(p_nome text, p_pais text, p_cidade text, p_canal text, p_termos text, p_emails boolean, p_emails_texto text, p_pagina text, p_origem text)
+create function public.criar_perfil(p_nome text, p_pais text, p_cidade text, p_canal text, p_termos text, p_emails boolean, p_codigo_emails text, p_pagina text, p_origem text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_eu uuid := public.eu(); v_email text; v_versao text;
+declare v_eu uuid := public.eu(); v_email text; v_versao text; v_codigo text;
 begin
   if v_eu is null then raise exception 'Entre de novo para continuar.'; end if;
-  select versao_termos into v_versao from public.programa;
-  if p_termos is distinct from v_versao then raise exception 'As regras mudaram. Recarregue a página, leia e aceite de novo.'; end if;
+  select versao_termos, texto_emails into v_versao, v_codigo from public.programa;
+  if p_termos is distinct from v_versao or (p_emails and p_codigo_emails is distinct from v_codigo) then raise exception 'As regras mudaram. Recarregue a página, leia e aceite de novo.'; end if;
   if not coalesce(public.texto_ok(btrim(p_nome),1,80), false) then raise exception 'Escreva seu nome sem símbolos especiais.'; end if;
   if not coalesce(public.texto_ok(btrim(p_pais),2,60), false) or not coalesce(public.texto_ok(btrim(p_cidade),2,80), false) then raise exception 'Escreva o país e a cidade.'; end if;
   select email into v_email from auth.users where id = v_eu;
@@ -234,21 +263,23 @@ begin
     case when p_pagina ~ '^/[a-z0-9/._-]{0,59}$' then p_pagina end, case when p_origem ~ '^[a-z0-9-]{1,40}$' then p_origem end)
   on conflict (id) do nothing;
   if not found then raise exception 'Sua conta já existe.'; end if;
-  insert into public.aceites (pessoa, tipo, sim, texto) values (v_eu, 'termos', true, v_versao);
-  if p_emails then insert into public.aceites (pessoa, tipo, sim, texto) values (v_eu, 'emails', true, left(coalesce(nullif(btrim(p_emails_texto),''),'sem texto'),300)); end if;
+  insert into public.aceites (pessoa, tipo, sim, codigo) values (v_eu, 'termos', true, v_versao);
+  if p_emails then insert into public.aceites (pessoa, tipo, sim, codigo) values (v_eu, 'emails', true, v_codigo); end if;
 end $$;
 
 create function public.aceitar_termos(p_termos text) returns void language plpgsql security definer set search_path = '' as $$
 begin
   if p_termos is distinct from (select versao_termos from public.programa) then raise exception 'As regras mudaram. Recarregue a página, leia e aceite de novo.'; end if;
   update public.perfis set versao_termos = p_termos where id = public.eu() and versao_termos <> p_termos and apagado_em is null;
-  if found then insert into public.aceites (pessoa, tipo, sim, texto) values (public.eu(), 'termos', true, p_termos); end if;
+  if found then insert into public.aceites (pessoa, tipo, sim, codigo) values (public.eu(), 'termos', true, p_termos); end if;
 end $$;
 
-create function public.receber_emails(p_sim boolean, p_texto text) returns void language plpgsql security definer set search_path = '' as $$
+create function public.receber_emails(p_sim boolean, p_codigo text) returns void language plpgsql security definer set search_path = '' as $$
+declare v_codigo text := (select texto_emails from public.programa);
 begin
+  if p_sim is null or p_codigo is distinct from v_codigo then raise exception 'O texto mudou. Recarregue a página e leia de novo.'; end if;
   update public.perfis set recebe_emails = p_sim where id = public.eu() and recebe_emails <> p_sim and apagado_em is null;
-  if found then insert into public.aceites (pessoa, tipo, sim, texto) values (public.eu(), 'emails', p_sim, left(coalesce(nullif(btrim(p_texto),''),'sem texto'),300)); end if;
+  if found then insert into public.aceites (pessoa, tipo, sim, codigo) values (public.eu(), 'emails', p_sim, v_codigo); end if;
 end $$;
 
 -- Exige termos em dia, prazo aberto (B5) e no máximo 20 em 24 horas. A trava no perfil segura pedidos ao mesmo tempo.
@@ -264,7 +295,7 @@ begin
   if p_autorizou is not true then raise exception 'Confirme que o dono autorizou.'; end if;
   if p_moeda is null or p_moeda not in ('EUR','BRL') then raise exception 'Escolha onde fica o negócio.'; end if;
   if not coalesce(public.texto_ok(btrim(p_negocio),2,120), false) or not coalesce(public.texto_ok(btrim(p_cidade),2,120), false) then raise exception 'Escreva o nome e a cidade do negócio, sem símbolos especiais.'; end if;
-  if not coalesce(public.texto_ok(btrim(p_contato),3,160), false) or cardinality(public.chaves(p_contato)) = 0 then raise exception 'Escreva o WhatsApp com DDD ou o e-mail do dono.'; end if;
+  if not coalesce(public.texto_ok(btrim(p_contato),3,160), false) or public.chave(p_contato) is null then raise exception 'Escreva um contato só: o WhatsApp com DDD ou o e-mail do dono.'; end if;
   if (select count(*) from public.indicacoes where pessoa = p.id and criada_em > now() - interval '24 hours') >= 20
   then raise exception 'Você chegou a 20 indicações em 24 horas. Tente de novo mais tarde.'; end if;
   insert into public.indicacoes (pessoa, negocio, cidade, contato, moeda, dono_autorizou) values (p.id, btrim(p_negocio), btrim(p_cidade), btrim(p_contato), p_moeda, true) returning id into n;
@@ -282,7 +313,8 @@ create function public.meu_resumo() returns jsonb language sql stable security d
       'recebido', (select coalesce(sum(valor),0) from public.saques where pessoa = public.eu() and moeda = m and situacao = 'pago'),
       'usada', exists (select 1 from public.indicacoes where pessoa = public.eu() and moeda = m)) order by m desc) from unnest(array['EUR','BRL']) m)) $$;
 
--- Saque: 2 etapas digitadas nos últimos 15 minutos, num aplicativo ligado há pelo menos 24 horas.
+-- Saque: 2 etapas digitadas nos últimos 15 minutos, com todo aplicativo confirmado há pelo menos 24 horas (N1).
+-- Sem a hora da confirmação anotada, não saca.
 -- A espera dá tempo de a pessoa ver o aviso se alguém entrar no e-mail dela e ligar outro aparelho.
 create function public.pedir_saque(p_moeda text) returns numeric language plpgsql security definer set search_path = '' as $$
 declare v_eu uuid := public.eu(); s numeric; n bigint;
@@ -292,7 +324,8 @@ begin
   if not public.tem_fator() then raise exception 'Ligue as 2 etapas em Meus dados para poder sacar.'; end if;
   if coalesce(auth.jwt()->>'aal','') <> 'aal2' or not coalesce(public.segunda_etapa_em() > now() - interval '15 minutes', false)
   then raise exception 'Confirme de novo o código do seu aplicativo autenticador.'; end if;
-  if exists (select 1 from auth.mfa_factors where user_id = v_eu and status = 'verified' and created_at > now() - interval '24 hours')
+  if exists (select 1 from auth.mfa_factors f left join public.fatores c on c.id = f.id and c.pessoa = f.user_id
+    where f.user_id = v_eu and f.status = 'verified' and coalesce(c.confirmado_em > now() - interval '24 hours', true))
   then raise exception 'Você ligou as 2 etapas há pouco. Por segurança, o saque abre 24 horas depois.'; end if;
   if exists (select 1 from public.saques where pessoa = v_eu and moeda = p_moeda and situacao = 'pedido')
   then raise exception 'Você já tem um saque em andamento.'; end if;
@@ -313,6 +346,7 @@ begin
   perform 1 from public.perfis where id = (select pessoa from public.indicacoes where id = p_id) for update;
   select * into i from public.indicacoes where id = p_id for update;
   if not found then raise exception 'Indicação não encontrada.'; end if;
+  if exists (select 1 from public.perfis where id = i.pessoa and apagado_em is not null) then raise exception 'Os dados desta pessoa foram apagados. A indicação não anda mais.'; end if;
   if i.pessoa = auth.uid() then raise exception 'Outra pessoa da equipe precisa cuidar da sua indicação.'; end if;
   return i;
 end $$;
@@ -339,13 +373,13 @@ end $$;
 -- Quanto cada indicação paga paga de comissão, pela tarifa do dia em que chegou, e quais outras têm o mesmo contato ou nome.
 create function public.comissao_de(i public.indicacoes) returns numeric language sql stable security definer set search_path = '' as $$
   select comissao from public.tarifas where moeda = i.moeda and desde <= i.criada_em order by desde desc limit 1 $$;
-create function public.admin_conferir(p_ids bigint[]) returns table (id bigint, comissao numeric, repetidas jsonb) language plpgsql stable security definer set search_path = '' as $$
+create function public.admin_conferir(p_ids bigint[]) returns table (id bigint, comissao numeric, valor_pago numeric, repetidas jsonb) language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.sou_admin() then raise exception 'Sem permissão.'; end if;
   if cardinality(p_ids) > 100 then raise exception 'Muitas de uma vez.'; end if;
-  return query select i.id, public.comissao_de(i), (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'negocio', o.negocio, 'situacao', o.situacao, 'criada_em', o.criada_em,
-      'motivo', case when public.batem(i.chaves, o.chaves) then 'contato' else 'nome' end) order by o.id), '[]') from public.indicacoes o
-      where o.id <> i.id and (public.batem(i.chaves, o.chaves) or (lower(o.negocio) = lower(i.negocio) and lower(o.cidade) = lower(i.cidade))))
+  return query select i.id, public.comissao_de(i), i.valor_pago, (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'negocio', o.negocio, 'situacao', o.situacao, 'criada_em', o.criada_em,
+      'motivo', case when public.batem(i.chave, o.chave) then 'contato' else 'nome' end) order by o.id), '[]') from public.indicacoes o
+      where o.id <> i.id and (public.batem(i.chave, o.chave) or (lower(o.negocio) = lower(i.negocio) and lower(o.cidade) = lower(i.cidade))))
     from public.indicacoes i where i.id = any(p_ids);
 end $$;
 
@@ -359,7 +393,7 @@ begin
   c := public.comissao_de(i);
   if c is null or p_moeda is distinct from i.moeda or p_comissao is distinct from c then raise exception 'O valor mudou. Recarregue a página e confira.'; end if;
   if c > i.valor_pago then raise exception 'O cliente pagou menos que a comissão. Confira o valor pago.'; end if;
-  select x.id into o from public.indicacoes x where x.id <> i.id and public.batem(x.chaves, i.chaves)
+  select x.id into o from public.indicacoes x where x.id <> i.id and public.batem(x.chave, i.chave)
     and (x.situacao = 'liberada' or (x.id < i.id and x.situacao <> 'nao fechou')) order by x.id limit 1;
   if o is not null then raise exception 'Mesmo contato da indicação nº %. Um negócio paga uma comissão só, para quem indicou primeiro.', o; end if;
   update public.indicacoes set situacao = 'liberada', comissao = c, liberada_em = now() where id = p_id;
@@ -397,9 +431,10 @@ end $$;
 
 -- Apaga os dados de uma pessoa que pediu. Ficam só valores, datas e números das indicações e saques (B8).
 create function public.admin_apagar_pessoa(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare v_email text;
 begin
   if not public.sou_admin() then raise exception 'Sem permissão.'; end if;
-  perform 1 from public.perfis where id = p_id and apagado_em is null for update;
+  select email into v_email from public.perfis where id = p_id and apagado_em is null for update;
   if not found then raise exception 'Conta não encontrada.'; end if;
   if exists (select 1 from public.administradores where id = p_id) then raise exception 'Essa conta é da equipe. Tire da equipe antes.'; end if;
   if exists (select 1 from public.saques where pessoa = p_id and situacao = 'pedido')
@@ -409,11 +444,14 @@ begin
   update public.indicacoes set negocio = 'Apagado', cidade = 'Apagado', contato = null where pessoa = p_id;
   update public.perfis set nome = 'Apagado', email = '', pais = null, cidade = null, pagina = null, origem = null, recebe_emails = false, bloqueado = true, apagado_em = now() where id = p_id;
   delete from auth.users where id = p_id;
+  delete from auth.audit_log_entries where strpos(payload::text, p_id::text) > 0 or strpos(lower(payload::text), to_json(lower(v_email))::text) > 0;
   insert into public.registro (quem, tabela, acao, depois) values (auth.uid(), 'perfis', 'APAGAR', jsonb_build_object('id', p_id));
 end $$;
 
 -- ===== Permissões =====
 
+alter table public.textos enable row level security;
+alter table public.fatores enable row level security;
 alter table public.programa enable row level security;
 alter table public.tarifas enable row level security;
 alter table public.perfis enable row level security;
@@ -427,7 +465,11 @@ revoke all on all sequences in schema public from public, anon, authenticated;
 revoke execute on all functions in schema public from public, anon, authenticated;
 
 -- Só leitura, e só do que é da pessoa ou para a equipe. Toda escrita passa por função.
-grant select on public.tarifas, public.perfis, public.indicacoes, public.saques, public.registro to authenticated;
+-- Coluna por coluna: valor pago pelo cliente, chave do contato e quem resolveu o saque não saem por aqui (N5).
+grant select on public.tarifas, public.registro to authenticated;
+grant select (id, nome, email, canal, pais, cidade, recebe_emails, origem, sem_prazo, bloqueado, apagado_em, criado_em) on public.perfis to authenticated;
+grant select (id, pessoa, negocio, cidade, contato, moeda, situacao, comissao, liberada_em, saque_id, criada_em) on public.indicacoes to authenticated;
+grant select (id, pessoa, moeda, valor, situacao, pedido_em, resolvido_em) on public.saques to authenticated;
 create policy ver on public.tarifas for select to authenticated using ((select public.eu()) is not null);
 create policy ver on public.perfis for select to authenticated using (id = (select public.eu()) or (select public.sou_admin()));
 create policy ver on public.indicacoes for select to authenticated using (pessoa = (select public.eu()) or (select public.sou_admin()));

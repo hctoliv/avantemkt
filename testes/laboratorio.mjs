@@ -22,7 +22,7 @@ export function sql(q,quem='postgres'){const r=spawnSync(PG+'/psql',['-h','127.0
 const arquivo=(f,quem)=>{const r=spawnSync(PG+'/psql',['-h','127.0.0.1','-p',PT.pg,'-U',quem,'-d','postgres','-Xq','-v','ON_ERROR_STOP=1','-f',f],{encoding:'utf8'});if(r.status)throw Error(r.stderr)};
 
 function correio(){return net.createServer(s=>{let b='',dados=false,para='';s.write('220 lab\r\n');s.on('error',()=>{});s.on('data',d=>{b+=d;for(;;){
-  if(dados){const i=b.indexOf('\r\n.\r\n');if(i<0)return;const m=b.slice(0,i).replace(/=\r\n/g,'').replace(/=3D/g,'=');b=b.slice(i+5);dados=false;cartas.push({para,em:Date.now(),texto:m,codigo:m.match(/>(\d{6,10})</)?.[1]});s.write('250 ok\r\n');continue}
+  if(dados){const i=b.indexOf('\r\n.\r\n');if(i<0)return;const m=b.slice(0,i).replace(/=\r\n/g,'').replace(/(=[0-9A-F]{2})+/g,x=>Buffer.from(x.replaceAll('=',''),'hex').toString());b=b.slice(i+5);dados=false;cartas.push({para,em:Date.now(),texto:m,codigo:m.match(/>(\d{6,10})</)?.[1]});s.write('250 ok\r\n');continue}
   const i=b.indexOf('\r\n');if(i<0)return;const l=b.slice(0,i);b=b.slice(i+2);
   if(/^EHLO|^HELO/i.test(l))s.write('250 lab\r\n');else if(/^RCPT/i.test(l)){para=l.match(/<(.+?)>/)[1].toLowerCase();s.write('250 ok\r\n')}else if(/^DATA/i.test(l)){dados=true;s.write('354 vai\r\n')}else if(/^QUIT/i.test(l)){s.end('221 tchau\r\n')}else s.write('250 ok\r\n')}})}).listen(PT.smtp,'127.0.0.1')}
 
@@ -58,6 +58,7 @@ export async function liga(){
     GOTRUE_SMTP_HOST:'127.0.0.1',GOTRUE_SMTP_PORT:String(PT.smtp),GOTRUE_SMTP_ADMIN_EMAIL:'lab@example.com',GOTRUE_SMTP_MAX_FREQUENCY:E.LAB_FREQ||'1s',GOTRUE_RATE_LIMIT_EMAIL_SENT:'10000',GOTRUE_RATE_LIMIT_HEADER:'X-Forwarded-For',GOTRUE_RATE_LIMIT_VERIFY:'30',GOTRUE_RATE_LIMIT_OTP:'1000',GOTRUE_RATE_LIMIT_TOKEN_REFRESH:'1000',
     GOTRUE_MFA_ENABLED:'true',GOTRUE_MFA_TOTP_ENROLL_ENABLED:'true',GOTRUE_MFA_TOTP_VERIFY_ENABLED:'true',GOTRUE_MFA_RATE_LIMIT_CHALLENGE_AND_VERIFY:'1000',GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED:'true',
     GOTRUE_MAILER_TEMPLATES_CONFIRMATION:mod('codigo.html'),GOTRUE_MAILER_TEMPLATES_MAGIC_LINK:mod('codigo.html'),GOTRUE_MAILER_SUBJECTS_CONFIRMATION:'Seu código da Avante MKT',GOTRUE_MAILER_SUBJECTS_MAGIC_LINK:'Seu código da Avante MKT',
+    ...Object.fromEntries(['RECOVERY','EMAIL_CHANGE','INVITE','REAUTHENTICATION'].flatMap(k=>[['GOTRUE_MAILER_TEMPLATES_'+k,mod('nao-usado.html')],['GOTRUE_MAILER_SUBJECTS_'+k,'Você não precisa fazer nada']])),
     GOTRUE_MAILER_NOTIFICATIONS_MFA_FACTOR_ENROLLED_ENABLED:'true',GOTRUE_MAILER_TEMPLATES_MFA_FACTOR_ENROLLED_NOTIFICATION:mod('duas-etapas-ligadas.html'),GOTRUE_MAILER_SUBJECTS_MFA_FACTOR_ENROLLED_NOTIFICATION:'As 2 etapas foram ligadas na sua conta'};
   filhos.push(spawn(E.AUTH_BIN,['serve'],{env,stdio:log('auth'),cwd:dir}));
   const r=spawnSync(E.AUTH_BIN,['migrate'],{env,cwd:dir,encoding:'utf8'});if(r.status)throw Error('migrate: '+r.stderr.slice(-800));
