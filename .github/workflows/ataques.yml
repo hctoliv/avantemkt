@@ -1,0 +1,22 @@
+# Sobe a cópia fechada e roda os mini ataques a cada mudança no painel ou no banco. Dados inventados, sem nenhuma chave.
+name: Ataques de teste
+on:
+  push:
+    paths: ['banco/**','painel/**','testes/**','_fonte/montar-painel.py','.github/workflows/ataques.yml']
+  schedule: [{cron: '0 9 * * *'}] # todo dia às 6h de São Paulo, só quando este arquivo estiver no ramo principal
+permissions: {contents: read}
+jobs:
+  ataques:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - name: Login e API de verdade
+        run: |
+          a=$(docker create supabase/gotrue:v2.201.0); docker cp $a:/usr/local/bin/auth "$RUNNER_TEMP/auth"; docker cp $a:/usr/local/etc/auth/migrations "$RUNNER_TEMP/migrations"
+          p=$(docker create postgrest/postgrest:v14.3); docker cp $p:/bin/postgrest "$RUNNER_TEMP/postgrest"
+          mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i --ignore-scripts playwright@1.56.1 && npx playwright install --with-deps chromium
+          { echo "AUTH_BIN=$RUNNER_TEMP/auth"; echo "AUTH_MIGRATIONS=$RUNNER_TEMP/migrations"; echo "POSTGREST_BIN=$RUNNER_TEMP/postgrest"; echo "PG_BIN=/usr/lib/postgresql/16/bin"; echo "PLAYWRIGHT=$RUNNER_TEMP/pw/node_modules/playwright"; } >> "$GITHUB_ENV"
+      - run: node testes/ataques.mjs
+      - run: node testes/painel.mjs

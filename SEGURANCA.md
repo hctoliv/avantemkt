@@ -1,40 +1,53 @@
 # Segurança da plataforma de indicações
 
-O login fica fechado até a revisão. `a/config.js` está sem URL e sem chave, então nenhum dado real é guardado.
+O painel está fechado: `painel/config.js` não tem URL nem chave, e nenhum dado real é guardado. Ele só abre depois da segunda revisão e com tudo pronto.
 
 ## Como funciona
 A pessoa indica um negócio. A equipe acompanha: recebida, em conversa, fechada, cliente pagou, liberada. Só "liberada" soma no saldo. A pessoa pede o saque, a equipe transfere por fora e marca como pago. A plataforma não movimenta dinheiro.
 
 ## Camadas
-| Camada | O que faz | Situação |
-|---|---|---|
-| Cloudflare | HTTPS, proteção contra ataques e robôs, cabeçalhos de `_headers` | Pronto para ligar |
-| Página | Só roda script do próprio site e do Turnstile (CSP). Texto de fora nunca vira HTML. Biblioteca guardada aqui, sem CDN | Pronto |
-| Login | Link por e-mail, sem senha. Turnstile e limite de envios | Código pronto, falta ligar no Supabase |
-| Equipe | Segundo fator (TOTP) exigido pelo banco, não só pela tela | Pronto, falta testar no Supabase |
-| Banco | Cada pessoa lê só as próprias linhas (RLS). Saldo, comissão e saque só mudam por função | Pronto, 48 testes locais |
-| Registro | Toda mudança em indicação, saque, tarifa e equipe fica anotada. Edição e exclusão são barradas, também para o dono do banco, enquanto o gatilho existir | Pronto |
-| Dados | Nada de senha, documento, IBAN ou Pix. Criptografia em trânsito e em repouso é a do Supabase | Decisão de projeto |
+| Camada | O que faz |
+|---|---|
+| Endereço | Painel em `painel.avantemkt.com.br`, separado do site público. Em outro endereço ou dentro de outra página, ele não abre |
+| Cloudflare | HTTPS, proteção contra robôs (Turnstile) e os cabeçalhos de `painel/_headers` |
+| Página | Só roda script do próprio painel e do Turnstile, e só fala com o projeto certo do Supabase. Texto de fora nunca vira HTML |
+| E-mail confirmado | Entrada por código de 8 números. Cadastro e entrada são a mesma tela e respondem igual. O perfil só nasce depois da confirmação |
+| 2 etapas | Aplicativo autenticador. Quem ligou não entra só com o e-mail. Saque: obrigatório para todos, código dos últimos 15 minutos e aparelho ligado há 24 horas. Equipe: obrigatório, renovado a cada 12 horas e preso ao aplicativo conferido |
+| Sem senha | O banco descarta qualquer senha, para ninguém plantar conta com o e-mail de outra pessoa |
+| Banco | Cada um lê só as próprias linhas. Ninguém escreve direto em tabela: tudo passa por função que confere permissão, prazo, regras aceitas e valor |
+| Dinheiro | A equipe confirma moeda e valor pago. Vale a tarifa do dia da indicação. Um contato paga uma comissão só. Ninguém da equipe cuida da própria indicação |
+| Registro | Toda mudança em indicação, saque, tarifa, prazo e equipe fica anotada, sem nome nem contato. Ninguém edita |
+| Dados | Nada de senha, documento, IBAN ou Pix. Dá para apagar uma pessoa e manter só valores e datas |
 
-## O que atacar
-1. Ler perfil, indicação ou saque de outra pessoa.
-2. Aumentar saldo, comissão ou tarifa sem ser da equipe.
-3. Sacar duas vezes com pedidos ao mesmo tempo (`pedir_saque` trava a linha do perfil).
-4. Usar função de equipe com o segundo fator pendente (`aal1`).
-5. Virar administrador, inclusive pelos metadados do cadastro.
-6. Colocar script no nome, no negócio ou no contato e abrir na área da equipe.
-7. Descobrir quais e-mails têm conta pela resposta do login.
-8. Passar do limite de 20 indicações em 24 horas.
+## Testes
+`testes/laboratorio.mjs` sobe uma cópia fechada com o Postgres, o login do Supabase (supabase/auth) e a API (PostgREST) de verdade, mais um correio de mentira. `testes/ataques.mjs` ataca essa cópia, e `testes/painel.mjs` percorre as telas num navegador. O GitHub roda os dois a cada mudança (`.github/workflows/ataques.yml`). Eles nunca apontam para o projeto real.
+
+O laboratório não cobre: Turnstile, o serviço de e-mail, as telas de configuração do Supabase e os cabeçalhos servidos pelo Cloudflare. Isso se testa no projeto real, ainda sem dados de verdade.
 
 ## Ligar no Supabase
-1. Rodar `banco/001_plataforma.sql` num projeto novo. `banco/testes.sql` é só para um Postgres local vazio.
-2. Autenticação: SMTP próprio, link com validade de até 1 hora, CAPTCHA com Turnstile, TOTP ligado, endereço de retorno só `https://avantemkt.com.br/painel/`.
-3. Banco: exigir SSL. Conta do Supabase com dois fatores.
-4. Pôr URL, chave publicável e chave de site do Turnstile em `a/config.js`. A chave secreta nunca entra no repositório.
-5. Depois do primeiro login do responsável, incluir a conta em `administradores` pelo SQL Editor.
+Chaves secretas e senhas são digitadas pelo responsável direto nos sites. Nunca em conversa, nunca neste repositório.
+
+1. Conta do Supabase com 2 etapas ligadas. Criar um projeto novo só para a plataforma.
+2. SQL Editor: colar `banco/001_plataforma.sql` inteiro e rodar uma vez.
+3. Authentication, provedores: só Email ligado, com "Confirm email" ligado e novos cadastros permitidos. Código de e-mail com 8 números e validade de 600 segundos. "Secure email change" ligado. Telefone, anônimo e os outros desligados.
+4. Authentication, SMTP próprio: sem ele, o Supabase não deixa trocar o texto do e-mail em projeto novo grátis e quase não envia.
+5. Authentication, modelos de e-mail: colar `banco/emails/codigo.html` em "Confirm sign up" **e** em "Magic link or OTP", com o mesmo assunto nos dois. Se forem diferentes, o texto revela quem já tem conta. Ligar o aviso de fator adicionado com `banco/emails/duas-etapas-ligadas.html`.
+6. Authentication, multi-factor: TOTP ligado para cadastrar e conferir, no máximo 1 aplicativo por conta.
+7. Cloudflare Turnstile: criar um widget só para `painel.avantemkt.com.br`. A chave secreta vai no Supabase, em Attack Protection. Limites de envio e de tentativas: deixar os de fábrica.
+8. Site URL: `https://painel.avantemkt.com.br`. Nenhum outro endereço de retorno.
+9. Banco: exigir SSL.
+10. Na raiz do repositório: `python3 _fonte/montar-painel.py URL CHAVE_PUBLICAVEL CHAVE_DE_SITE`. Ele recusa chave secreta.
+11. Cloudflare Pages: projeto próprio, pasta `painel`, sem comando de build, domínio `painel.avantemkt.com.br`. Conferir os cabeçalhos com `curl -I`.
+12. Responsável: entrar no painel, criar a conta e ligar as 2 etapas em "Meus dados". Só depois, no SQL Editor: `insert into public.administradores (id) select id from auth.users where email = 'E-MAIL';`. O banco recusa quem ainda não ligou.
+13. Repetir a revisão no projeto real, sem dados reais. Só então preencher `painel` em `a/config.js` e abrir.
+
+## Dia a dia
+- Perdeu o celular: conferir quem é a pessoa por outro caminho, apagar o fator em Authentication, Users, e ela liga de novo. O saque espera 24 horas. Para a equipe, apagar também a linha em `administradores` e incluir de novo.
+- Mudou a tarifa: `insert into public.tarifas (moeda, preco, comissao) values (...)`. A linha velha fica e vale para as indicações antigas.
+- Mudaram as regras: trocar `versao_termos` em `programa`. Todos aceitam de novo antes de indicar.
+- Prazo: `fim_geral` em `programa`. Motoboys não têm prazo.
 
 ## Pontos conhecidos
-- O GitHub Pages não envia os cabeçalhos de `_headers`. Eles só valem no Cloudflare Pages.
-- O projeto grátis do Supabase pausa com pouca atividade em 7 dias.
-- O histórico guarda nome do negócio e valores. Ao apagar uma pessoa, decidir o que a lei manda manter.
-- Ninguém testou ainda o login real, o envio de e-mail e o segundo fator: dependem do projeto criado.
+- O projeto grátis do Supabase pausa depois de cerca de 7 dias com pouca atividade.
+- Quem tem duas lojas com o mesmo contato recebe uma comissão só. Para a segunda, é preciso outro contato.
+- Depois de apagar uma pessoa, os contatos que ela indicou somem, então a repetição deles não é mais percebida.
