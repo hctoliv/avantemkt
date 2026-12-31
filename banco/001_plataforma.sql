@@ -74,7 +74,7 @@ create table public.perfis (
   id uuid primary key,
   nome text not null check (public.texto_ok(nome,1,80)),
   email text not null,
-  canal text not null default 'geral' check (canal in ('geral','motoboy')),
+  canal text not null default 'geral' check (canal in ('geral','motoboy','motorista')),
   pais text check (public.texto_ok(pais,2,60)),
   cidade text check (public.texto_ok(cidade,2,80)),
   versao_termos text not null,
@@ -268,7 +268,7 @@ begin
   if not coalesce(public.texto_ok(btrim(p_pais),2,60), false) or not coalesce(public.texto_ok(btrim(p_cidade),2,80), false) then raise exception 'Escreva o país e a cidade.'; end if;
   select email into v_email from auth.users where id = v_eu;
   insert into public.perfis (id, nome, email, canal, pais, cidade, versao_termos, recebe_emails, pagina, origem)
-  values (v_eu, btrim(p_nome), v_email, case when p_canal = 'motoboy' then 'motoboy' else 'geral' end, btrim(p_pais), btrim(p_cidade), v_versao, coalesce(p_emails,false),
+  values (v_eu, btrim(p_nome), v_email, case when p_canal in ('motoboy','motorista') then p_canal else 'geral' end, btrim(p_pais), btrim(p_cidade), v_versao, coalesce(p_emails,false),
     case when p_pagina ~ '^/[a-z0-9/._-]{0,59}$' then p_pagina end, case when p_origem ~ '^[a-z0-9-]{1,40}$' then p_origem end)
   on conflict (id) do nothing;
   if not found then raise exception 'Sua conta já existe.'; end if;
@@ -299,7 +299,7 @@ begin
   if not found then raise exception 'Sua conta não pode indicar agora. Fale com a gente.'; end if;
   select * into g from public.programa;
   if p.versao_termos <> g.versao_termos then raise exception 'As regras mudaram. Recarregue a página, leia e aceite de novo.'; end if;
-  if p.canal = 'motoboy' and p_moeda is distinct from 'BRL' then raise exception 'O programa dos motoboys vale para negócios no Brasil.'; end if;
+  if p.canal in ('motoboy','motorista') and p_moeda is distinct from 'BRL' then raise exception 'O programa de motoboys e motoristas vale para negócios no Brasil.'; end if;
   if now() >= g.fim and not p.sem_prazo then raise exception 'O prazo para novas indicações terminou. Fale com a gente.'; end if;
   if p_autorizou is not true then raise exception 'Confirme que o dono autorizou.'; end if;
   if p_moeda is null or p_moeda not in ('EUR','BRL') then raise exception 'Escolha onde fica o negócio.'; end if;

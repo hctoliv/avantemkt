@@ -80,7 +80,7 @@ const QUEM='perfis(nome,email,bloqueado,canal)',eq=(k,v)=>q=>q.eq(k,v);
 const confereJunto=async itens=>itens.length?Object.fromEntries((await f('admin_conferir',{p_ids:itens.map(i=>i.id)})).map(c=>[c.id,c])):{};
 const LUGAR={EUR:'euro',BRL:'real'};
 function daEquipe(i,C){const c=C[i.id]||{},rep=c.repetidas||[],p=i.perfis||{};
- const linhas=[junta('Indicação nº '+i.id,dia(i.criada_em),i.cidade),'Contato: '+(i.contato||'apagado'),'Indicado por '+junta(p.nome,p.email,p.canal==='motoboy'&&'motoboy'),'A pessoa escolheu: negócio pago em '+LUGAR[i.moeda]];
+ const linhas=[junta('Indicação nº '+i.id,dia(i.criada_em),i.cidade),'Contato: '+(i.contato||'apagado'),'Indicado por '+junta(p.nome,p.email,p.canal!=='geral'&&p.canal),'A pessoa escolheu: negócio pago em '+LUGAR[i.moeda]];
  if(c.valor_pago)linhas[3]='O cliente pagou '+din(c.valor_pago,i.moeda)+'. Comissão: '+din(c.comissao,i.moeda);
  const sit=(s,msg)=>()=>faz(()=>f('admin_situacao',{p_id:i.id,p_situacao:s}),msg);
  const pagou=async()=>{const r=await pergunta('Quanto o cliente pagou?',[h('p',{c:'mu'},'Confira no comprovante. É este valor que conta, não o que a pessoa escolheu.'),campo('Moeda do pagamento','moeda',{op:[['','Escolha'],['EUR','Euro (€)'],['BRL','Real (R$)']]}),campo('Valor pago','valor',{inputmode:'decimal',maxlength:12})],'Confirmar pagamento',x=>{
@@ -99,7 +99,7 @@ function saqueEquipe(s){const p=s.perfis||{},I=s.indicacoes||[];
  return h('div',{c:'it'},h('div',{},h('b',{},din(s.valor,s.moeda)+' para '+p.nome),corpo()),h('div',{c:'ac'},h('button',{c:'sim',disabled:p.bloqueado,onclick:pago},'Já transferi'),h('button',{onclick:recusa},'Recusar')))}
 function pessoa(p,eu){const apaga=async()=>{if(await pergunta('Apagar os dados de '+p.nome+'?',[h('p',{},'Saem nome, e-mail, cidade e os contatos que a pessoa indicou. Ficam só valores e datas. Não dá para desfazer.'),campo('Para confirmar, escreva o e-mail da pessoa','confirma',{autocomplete:'off'})],'Apagar',x=>x.confirma.value.trim().toLowerCase()===p.email.toLowerCase()||falta(x.confirma,'O e-mail não é igual.')))faz(()=>f('admin_apagar_pessoa',{p_id:p.id}),'Dados apagados.')};
  const bloqueia=async()=>{if(p.bloqueado||await pergunta('Bloquear '+p.nome+'?',h('p',{},p.email+' não vai poder indicar nem sacar.'),'Bloquear'))faz(()=>f('admin_bloquear',{p_id:p.id,p_sim:!p.bloqueado}),p.bloqueado?'Conta liberada.':'Conta bloqueada.')};
- return h('div',{c:'it'},h('div',{},h('b',{},p.nome),h('small',{},junta(p.email,[p.cidade,p.pais].filter(Boolean).join(', '),p.canal==='motoboy'&&'motoboy',p.origem&&'veio de '+p.origem,p.bloqueado&&!p.apagado_em&&'bloqueada'))),p.id!==eu&&!p.apagado_em&&h('div',{c:'ac'},h('button',{onclick:bloqueia},p.bloqueado?'Desbloquear':'Bloquear'),h('button',{onclick:apaga},'Apagar dados')))}
+ return h('div',{c:'it'},h('div',{},h('b',{},p.nome),h('small',{},junta(p.email,[p.cidade,p.pais].filter(Boolean).join(', '),p.canal!=='geral'&&p.canal,p.origem&&'veio de '+p.origem,p.bloqueado&&!p.apagado_em&&'bloqueada'))),p.id!==eu&&!p.apagado_em&&h('div',{c:'ac'},h('button',{onclick:bloqueia},p.bloqueado?'Desbloquear':'Bloquear'),h('button',{onclick:apaga},'Apagar dados')))}
 
 // ===== Telas =====
 async function saca(m,s){if(!s.tem_fator){aviso=['Para sacar, ligue as 2 etapas. Leva um minuto.',0];aba='dados';return mostra()}
@@ -112,7 +112,7 @@ async inicio(u,s){const[P,R]=await Promise.all([sb.from('perfis').select('nome,p
  !s.tem_fator&&h('div',{c:'lem'},h('span',{},'Ligue as 2 etapas agora, para o saque estar aberto quando a comissão chegar.'),h('button',{c:'bt m',onclick:liga},'Ligar 2 etapas')),
  h('div',{c:'nums'},[[R.indicacoes,'indicações'],[R.andamento,'em andamento'],[rec,'já recebido']].map(([n,t])=>h('div',{},h('b',{},String(n)),h('span',{},t)))),
  h('h2',{},'Últimas indicações'),(await pagina('indicacoes',CI,eq('pessoa',u),0)).itens.slice(0,3).map(minha),!R.indicacoes&&vazio('Nenhuma ainda. Lembra de um lugar sem site, ou com um site bem antigo?'),h('button',{c:'bt m',onclick:()=>vai('indicar')},'Indicar um negócio')]},
-async indicar(u,s){const P=await sb.from('perfis').select('pais,canal,sem_prazo').eq('id',u).single().then(certo),br=/^brasil$/i.test(P.pais||''),moto=P.canal==='motoboy';
+async indicar(u,s){const P=await sb.from('perfis').select('pais,canal,sem_prazo').eq('id',u).single().then(certo),br=/^brasil$/i.test(P.pais||''),moto=P.canal!=='geral';
  if(!P.sem_prazo&&Date.now()>=Date.parse(s.fim))return[h('h1',{},'Indicar um negócio'),vazio('O prazo para novas indicações terminou. O que você já indicou continua valendo.')];
  return[h('h1',{},'Indicar um negócio'),forma([campo('Nome do negócio','negocio',{maxlength:120}),h('div',{c:'lin'},campo('Onde fica','moeda',{op:moto?[['BRL','Brasil']]:br?[['BRL','Brasil'],['EUR','Europa']]:[['EUR','Europa'],['BRL','Brasil']]}),campo('Cidade','cidade',{maxlength:120})),campo('WhatsApp ou e-mail do dono','contato',{maxlength:160}),marca('ok',h('span',{},'O dono autorizou passar o contato e sabe que recebo comissão.'))],'Enviar indicação',async x=>{
   for(const[k,m]of[['negocio','Escreva o nome do negócio.'],['cidade','Escreva a cidade.'],['contato','Escreva o contato do dono.']])if(x[k].value.trim().length<2)falta(x[k],m);if(!x.ok.checked)falta(x.ok,'Confirme que o dono autorizou.');
