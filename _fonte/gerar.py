@@ -2,17 +2,17 @@
 import re,pathlib,sys
 ZAP=pathlib.Path('_fonte/zap.svg').read_text().strip()
 EMPRESA='CNPJ 63.200.319/0001-80'
-CSP="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-src https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'"
+CSP="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; form-action 'self'; base-uri 'none'"
 # Marcas fictícias, só para mostrar estilo. Não trocar por trabalho de cliente.
 P=[('barbearia','Fio Rente','Barbearia'),('padaria','Côdea & Lume','Padaria'),('salao','Mecha Solta','Salão de beleza'),('oficina','Torque Nove','Oficina'),('florista','Caule Solto','Florista'),('grelha','Brasa Mansa','Churrascaria')]
 PAISES=['Portugal','Irlanda','Reino Unido','França','Itália','Espanha','Alemanha','Holanda','Bélgica','Suíça','Luxemburgo','Outro país da Europa']
 PG={
-'geral':dict(arq='index.html',url='/',cls='',moeda='',canal='geral',titulo='Avante MKT | Indique um negócio sem site e receba por isso',desc='A Avante MKT cria sites para pequenos negócios. Quem indica recebe comissão por site vendido e pago.',
- sup='Programa de indicação da Avante MKT',h1='por negócio sem site que você indicar e virar cliente',sub='Você apresenta o dono. A gente cria o site, atende e cobra. Quando ele paga, a sua parte é liberada.',tels=['barbearia','salao'],lugar='o país',sel='eu'),
-'pt':dict(arq='pt/index.html',url='/pt/',cls='pt',moeda='EUR',canal='geral',titulo='Brasileiros em Portugal: € 250 por indicação | Avante MKT',desc='Vive em Portugal e conhece um negócio sem site? Indique e receba € 250 quando o site for vendido e pago.',
- sup='Para brasileiros que vivem em Portugal',h1='por negócio sem site que indicar em Portugal',sub='O café da esquina, o salão, a oficina. Apresente-nos o dono e nós criamos o site. Quando ele pagar, os € 250 são seus.',tels=['padaria','florista'],lugar='Portugal',sel='pt'),
-'moto':dict(arq='motoboys/index.html',url='/motoboys/',cls='moto',moeda='BRL',canal='motoboy',titulo='Motoboys: indique um negócio sem site | Avante MKT',desc='Você entrega em vários negócios por dia. Indique quem não tem site e receba comissão quando o site for vendido e pago.',
- sup='Para motoboys e entregadores',h1='por negócio sem site que você indicar e virar cliente',sub='Você passa em vários balcões por dia. Viu um que não tem site, apresenta o dono. A gente cria, atende e cobra.',tels=['grelha','oficina'],lugar='o Brasil',sel='br')}
+'geral':dict(arq='index.html',url='/',cls='',moeda='',canal='geral',titulo='Avante MKT | Indique um negócio sem site ou com site antigo',desc='A Avante MKT cria sites para pequenos negócios. Quem indica recebe comissão por site vendido e pago.',
+ sup='Programa de indicação da Avante MKT',h1='por negócio que você indicar e virar cliente',sub='Vale para quem não tem site ou tem um site muito antigo. Você apresenta o dono, a gente cria o site e cobra. Ele pagou, a sua parte é liberada.',tels=['barbearia','salao'],lugar='o país',sel='eu'),
+'pt':dict(arq='pt/index.html',url='/pt/',cls='pt',moeda='EUR',canal='geral',titulo='Brasileiros em Portugal: € 250 por indicação | Avante MKT',desc='Vive em Portugal e conhece um negócio sem site ou com site muito antigo? Indique e receba € 250 quando o site for vendido e pago.',
+ sup='Para brasileiros que vivem em Portugal',h1='por negócio que indicar em Portugal',sub='Vale para quem não tem site ou tem um site muito antigo. Apresente-nos o dono e nós criamos o site. Quando ele pagar, os € 250 são seus.',tels=['padaria','florista'],lugar='Portugal',sel='pt'),
+'moto':dict(arq='motoboys/index.html',url='/motoboys/',cls='moto',moeda='BRL',canal='motoboy',titulo='Motoboys: indique negócios e receba R$ 375 | Avante MKT',desc='Você entrega em vários negócios por dia. Indique quem não tem site, ou tem um muito antigo, e receba comissão quando o site for vendido e pago.',
+ sup='Para motoboys e entregadores',h1='por negócio que você indicar e virar cliente',sub='Você passa em vários balcões por dia. Viu um sem site ou com site muito antigo, apresenta o dono. A gente cria, atende e cobra.',tels=['grelha','oficina'],lugar='o Brasil',sel='br')}
 def cab(t,d,url,cls,extra=''):
     lg='pt-PT' if cls=='pt' else 'pt-BR'
     return f'''<!DOCTYPE html>
@@ -22,15 +22,15 @@ def cab(t,d,url,cls,extra=''):
 <meta http-equiv="Content-Security-Policy" content="{CSP}"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{t}</title><meta name="description" content="{d}"><link rel="canonical" href="https://avantemkt.com.br{url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="{lg.replace("-","_")}"><meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:image" content="https://avantemkt.com.br/a/og-{cls or 'geral'}.jpg">
-<link rel="icon" href="/a/icone.svg" type="image/svg+xml"><link rel="preload" href="/a/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/a/site.css?v=3">{extra}
+<link rel="icon" href="/a/icone.svg" type="image/svg+xml"><link rel="preload" href="/a/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/a/site.css?v=8">{extra}
 </head>
 '''
 def rodape():
     e=f'<br>{EMPRESA}' if EMPRESA else ''
     return f'''<footer><div class="w"><div><img src="/a/logo-escuro.svg" alt="Avante MKT" width="152" height="30"><p>Criação de sites para pequenos negócios.<br>São Paulo, Brasil.{e}</p></div>
 <div><b>Programa</b><a href="/">Página inicial</a><a href="/termos.html">Regras do programa</a><a href="/privacidade.html">Privacidade</a></div>
-<div><b>Contato</b><a href="https://wa.me/5511933706936">WhatsApp +55 11 93370-6936</a></div></div></footer>'''
-SCR='<script src="/a/config.js?v=3"></script><script src="/a/site.js?v=3"></script></body></html>\n'
+<div><b>Contato</b><p>Dúvidas? Fale com a gente.</p><a href="https://wa.me/5511933706936">WhatsApp +55 11 93370-6936</a></div></div></footer>'''
+SCR='<script src="/a/config.js?v=8"></script><script src="/a/site.js?v=8"></script><script src="/a/chat.js?v=8"></script></body></html>\n'
 def faixa(com,k):
     i=[('Só em janeiro',1),(f'<b data-com>{com}</b> por site vendido e pago',0),('Indique até 31 de janeiro',1),('Participar é grátis',0),('Receba em até 7 dias depois do pagamento do cliente',0)]
     g=''.join(f'<span{" data-promo" if p else ""}>{t}</span>' for t,p in i)
@@ -41,6 +41,9 @@ def nav(sel,home):
 <div class="fim"><a data-entrar href="/painel/" hidden>Entrar</a><a class="bt m" href="{home}#cadastro">Quero indicar</a></div></div></header>'''
 def pagina(k):
     g=PG[k];com,site=('€\u00a0250','€\u00a0500') if k!='moto' else ('R$\u00a0375','R$\u00a0897')
+    resto='€\u00a0250' if k!='moto' else 'R$\u00a0522'
+    H={'EUR':'<h2 data-m="EUR">Metade do valor do site é de quem indicou</h2>','BRL':'<h2 data-m="BRL"%s>De cada site de R$\u00a0897, R$\u00a0375 são seus</h2>'%('' if k=='moto' else ' hidden')}
+    meio=H['BRL'] if k=='moto' else H['EUR'] if k=='pt' else H['EUR']+H['BRL']
     N=lambda c='n':f'<span class="{c}" data-com>{com}</span>'
     promo='<div class="selo" data-promo>Só em janeiro</div>' 
     prazo='<p class="prazo" data-promo>Vale para indicações feitas até 31 de janeiro de 2027.</p>'
@@ -49,18 +52,18 @@ def pagina(k):
     proj=''.join(f'<figure><img src="/img/ex/d-{i}.webp" alt="Exemplo de site para {t.lower()}" width="1080" height="675" loading="lazy"><figcaption><b>{n}</b><span>{t} · Exemplo</span></figcaption></figure>' for i,n,t in P)
     ps={'pt':['Portugal'],'moto':['Brasil']}.get(k,PAISES)
     ops=('' if len(ps)==1 else '<option value="">Escolha</option>')+''.join(f'<option>{x}</option>' for x in ps)
-    h=cab(g['titulo'],g['desc'],g['url'],g['cls'],'<script src="/a/lugar.js?v=3"></script>')+f'''<body class="{g['cls']}" data-moeda="{g['moeda']}" data-canal="{g['canal']}">
+    h=cab(g['titulo'],g['desc'],g['url'],g['cls'],'<script src="/a/lugar.js?v=8"></script>')+f'''<body class="{g['cls']}" data-moeda="{g['moeda']}" data-canal="{g['canal']}">
 {faixa(com,k)}{nav(g['sel'],g['url'])}
 <main>
 <section class="hero"><div class="w"><div class="txt"><div class="sup">{g['sup']}</div>{promo}
 <h1>{N()}{g['h1']}</h1><p>{g['sub']}</p><a class="bt" href="#cadastro">Quero indicar</a>{prazo}</div>
 <div class="tels" aria-hidden="true">{tels}</div></div></section>
-<section class="sec pre"><div class="w"><div class="cab"><h2>Metade do valor do site é de quem indicou</h2></div>
-<div class="conta"><div class="barra"><div class="voce"><span>Fica com você</span><b data-com>{com}</b></div><div class="nos"><span>Fica com a Avante, que cria o site</span><b data-com>{com}</b></div></div>
+<section class="sec pre"><div class="w"><div class="cab">{meio}</div>
+<div class="conta"><div class="barra"><div class="voce"><span>Fica com você</span><b data-com>{com}</b></div><div class="nos"><span>Fica com a Avante, que cria o site</span><b data-resto>{resto}</b></div></div>
 <p><span>O cliente paga <b data-site>{site}</b> pelo site. A divisão é a mesma em toda venda.</span></p></div></div></section>
 <section class="sec" id="projetos"><div class="w"><div class="cab"><h2>Sites que a gente cria</h2><p class="mu">Cada negócio ganha um desenho próprio, feito para abrir bem no celular.</p></div><div class="proj">{proj}</div><p class="nota">Marcas fictícias, criadas para mostrar o estilo dos sites. As fotos foram geradas por computador.</p></div></section>
 <section class="sec cz" id="como"><div class="w"><div class="cab"><h2>Como funciona</h2></div><ol class="passos">
-<li><span class="q">Você</span><h3>Encontra o negócio</h3><p class="mu">Um lugar que você conhece e que ainda não tem site.</p></li>
+<li><span class="q">Você</span><h3>Encontra o negócio</h3><p class="mu">Um lugar que você conhece, sem site ou com site muito antigo.</p></li>
 <li><span class="q">Você</span><h3>Fala com o dono</h3><p class="mu">Ele autoriza o contato e sabe que você recebe comissão.</p></li>
 <li><span class="q">Avante</span><h3>Cria e vende o site</h3><p class="mu">A gente conversa, apresenta, coloca no ar e cobra.</p></li>
 <li><span class="q">Avante</span><h3>Paga a sua parte</h3><p class="mu">Em até 7 dias depois que o cliente pagar.</p></li></ol></div></section>
@@ -69,7 +72,8 @@ def pagina(k):
 <section class="sec cz" id="duvidas"><div class="w faq"><h2>Dúvidas</h2><div>
 <details open><summary>Preciso pagar alguma coisa?</summary><p>Não. Participar é grátis, e você não compra nada.</p></details>
 <details><summary>Quantos negócios posso indicar?</summary><p>Quantos você quiser. Cada site vendido e pago gera uma comissão.</p></details>
-{duvida}<details><summary>Preciso entender de site?</summary><p>Não. Você faz a apresentação, e a gente responde às perguntas do dono.</p></details>
+{duvida}<details><summary>O que conta como site muito antigo?</summary><p>Aquele que não funciona bem no celular, está desatualizado ou não abre direito. Mande o endereço, e a gente confirma se a indicação vale.</p></details>
+<details><summary>Preciso entender de site?</summary><p>Não. Você faz a apresentação, e a gente responde às perguntas do dono.</p></details>
 <details><summary>{"O dono precisa ser brasileiro?" if k!="moto" else "O negócio precisa ser de São Paulo?"}</summary><p>{"Não. O dono pode ser de qualquer país." if k!="moto" else "Não. O trabalho é todo feito a distância."}</p></details>
 <details><summary>O que vocês fazem com os meus dados?</summary><p>Usamos só para cuidar das suas indicações. Não vendemos nem repassamos. <a href="/privacidade.html">Leia a política de privacidade</a>.</p></details></div></div></section>
 <section class="sec cad" id="cadastro"><div class="w"><div><span class="gr" data-com>{com}</span><h2>por site vendido e pago</h2>{prazo}</div>
@@ -80,12 +84,13 @@ def pagina(k):
 <label class="ok"><input type="checkbox" id="termos" name="termos" required><span>Li e aceito as <a href="/termos.html" target="_blank">regras do programa</a> e a <a href="/privacidade.html" target="_blank">política de privacidade</a>.</span></label>
 <label class="ok"><input type="checkbox" id="emails" name="emails"><span>Aceito receber e-mails da Avante MKT sobre indicações. Posso sair quando quiser.</span></label>
 <label class="mel" aria-hidden="true">Não preencha<input name="apelido" tabindex="-1" autocomplete="off"></label>
-<div id="robo"></div><p class="erro" id="erro" role="alert"></p><button class="bt" type="submit">{ZAP}Continuar no WhatsApp</button></form></div></section>
+<p class="erro" id="erro" role="alert"></p><button class="bt" type="submit">{ZAP}Continuar no WhatsApp</button></form></div></section>
 </main>
 {rodape()}{SCR}'''
     return luso(h) if k=='pt' else h
 TERMOS='''<h1>Regras do programa</h1><p class="mu">Válidas desde 31 de dezembro de 2026.</p>
 <h2>Quem pode participar</h2><p>Qualquer pessoa com 18 anos ou mais. Participar é grátis e não cria vínculo de emprego, sociedade ou exclusividade com a Avante MKT.</p>
+<h2>Que negócios contam</h2><p>Negócios sem site ou com um site muito antigo: que não funciona bem no celular, está desatualizado ou não abre direito. O preço e a comissão são os mesmos. A Avante MKT olha o site atual e confirma se a indicação vale.</p>
 <h2>Como indicar</h2><p>Você só passa o contato de um negócio depois que o dono autorizar. Ele também precisa saber que você recebe comissão se fechar o site.</p>
 <h2>Quanto você recebe</h2><p>Na Europa, o site custa € 500 e a comissão é de € 250. No Brasil, o site custa R$ 897 e a comissão é de R$ 375. A oferta em euro é para quem está na Europa e indica um negócio de lá. No Brasil, vale a oferta em reais.</p>
 <h2>Até quando vale</h2><p>Esta oferta vale para indicações recebidas até 31 de janeiro de 2027. Quem indicar dentro do prazo recebe a comissão mesmo que o cliente feche ou pague depois dessa data. Convites enviados antes, sem data para acabar, continuam valendo.</p>
@@ -95,9 +100,9 @@ TERMOS='''<h1>Regras do programa</h1><p class="mu">Válidas desde 31 de dezembro
 <h2>Impostos</h2><p>Cada participante declara o que recebe conforme as regras do país onde mora.</p>
 <h2>Mudanças</h2><p>Se uma regra mudar, avisamos aqui. O que você já indicou segue a regra do dia da indicação.</p>'''
 # Página de Portugal: troca cada trecho pelo português de lá. Falha se um texto mudar e a troca sumir.
-LUSO=[('Metade do valor do site é de quem indicou','Metade do valor do site é de quem indica'),('Fica com você','Fica para si'),('Fica com a Avante, que cria o site','Fica para a Avante, que cria o site'),
+LUSO=[('Dúvidas? Fale com a gente.','Dúvidas? Fale connosco.'),('Aquele que não funciona bem no celular, está desatualizado ou não abre direito. Mande o endereço, e a gente confirma se a indicação vale.','Um site que não funciona bem no telemóvel, está desatualizado ou não abre como deve ser. Envie-nos o endereço e confirmamos se a indicação é válida.'),('Metade do valor do site é de quem indicou','Metade do valor do site é de quem indica'),('Fica com você','Fica para si'),('Fica com a Avante, que cria o site','Fica para a Avante, que cria o site'),
 ('Sites que a gente cria','Os sites que criamos'),('Cada negócio ganha um desenho próprio, feito para abrir bem no celular.','Cada negócio tem um desenho próprio, pensado para o telemóvel.'),('Salão de beleza · Exemplo','Cabeleireiro · Exemplo'),('site para salão de beleza','site para cabeleireiro'),('Churrascaria · Exemplo','Churrasqueira · Exemplo'),('site para churrascaria','site para churrasqueira'),
-('<span class="q">Você</span>','<span class="q">O seu papel</span>'),('Um lugar que você conhece e que ainda não tem site.','Um sítio que conhece e que ainda não tem site.'),('Ele autoriza o contato e sabe que você recebe comissão.','Ele autoriza o contacto e sabe que vai receber comissão.'),
+('<span class="q">Você</span>','<span class="q">O seu papel</span>'),('Um lugar que você conhece, sem site ou com site muito antigo.','Um sítio que conhece, sem site ou com um site muito antigo.'),('Ele autoriza o contato e sabe que você recebe comissão.','Ele autoriza o contacto e sabe que vai receber comissão.'),
 ('A gente conversa, apresenta, coloca no ar e cobra.','Nós falamos com o dono, apresentamos a proposta, pomos o site online e cobramos.'),('<h3>Paga a sua parte</h3><p class="mu">Em até 7 dias depois que o cliente pagar.','<h3>Paga a sua parte</h3><p class="mu">Até 7 dias depois de o cliente pagar.'),
 ('Você recebe quando','Recebe quando'),('O dono autorizou você a passar o contato.','O dono autorizou que nos desse o contacto.'),('Por contato passado sem autorização do dono.','Por contactos dados sem autorização do dono.'),('Preciso pagar alguma coisa?','Tenho de pagar alguma coisa?'),('Participar é grátis, e você não compra nada.','Participar é grátis e não compra nada.'),
 ('Quantos você quiser. Cada','Quantos quiser. Cada'),('Se você indicar no prazo e o cliente pagar em fevereiro, a comissão é sua do mesmo jeito.','Se indicar dentro do prazo e o cliente pagar em fevereiro, a comissão é sua na mesma.'),('Preciso entender de site?','Preciso de perceber de sites?'),('Não. Você faz a apresentação, e a gente responde às perguntas do dono.','Não. Faz a apresentação e nós respondemos às perguntas do dono.'),
