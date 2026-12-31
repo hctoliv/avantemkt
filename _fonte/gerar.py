@@ -12,7 +12,10 @@ PG={
 'pt':dict(arq='pt/index.html',url='/pt/',cls='pt',moeda='EUR',canal='geral',titulo='Brasileiros em Portugal: € 250 por indicação | Avante MKT',desc='Vive em Portugal e conhece um negócio sem site ou com site muito antigo? Indique e receba € 250 quando o site for vendido e pago.',
  sup='Para brasileiros que vivem em Portugal',h1='por negócio que indicar em Portugal',sub='Vale para quem não tem site ou tem um site muito antigo. Apresente-nos o dono e nós criamos o site. Quando ele pagar, os € 250 são seus.',tels=['padaria','florista'],lugar='Portugal',sel='pt'),
 'moto':dict(arq='motoboys/index.html',url='/motoboys/',cls='moto',moeda='BRL',canal='motoboy',titulo='Motoboys: indique negócios e receba R$ 375 | Avante MKT',desc='Você entrega em vários negócios por dia. Indique quem não tem site, ou tem um muito antigo, e receba comissão quando o site for vendido e pago.',
- sup='Para motoboys e entregadores',h1='por negócio que você indicar e virar cliente',sub='Você passa em vários balcões por dia. Viu um sem site ou com site muito antigo, apresenta o dono. A gente cria, atende e cobra.',tels=['grelha','oficina'],lugar='o Brasil',sel='br')}
+ sup='Para motoboys e entregadores',h1='por negócio que você indicar e virar cliente',sub='Você passa em vários balcões por dia. Viu um sem site ou com site muito antigo, apresenta o dono. A gente cria, atende e cobra.',tels=['grelha','oficina'],lugar='o Brasil',sel='br'),
+'app':dict(arq='motoristas/index.html',url='/motoristas/',cls='app',moeda='BRL',canal='motorista',titulo='Motorista de aplicativo: indique negócios e receba R$ 375 | Avante MKT',desc='Conheceu um dono de negócio na corrida? Indique quem não tem site, ou tem um muito antigo, e receba R$ 375 quando o site for vendido e pago.',
+ sup='Para motoristas de aplicativo',h1='por negócio que você indicar e virar cliente',sub='Dono de negócio também anda de aplicativo. Se ele não tem site, ou tem um muito antigo, você apresenta. A gente cria, atende e cobra.',tels=['padaria','barbearia'],lugar='o Brasil',sel='br')}
+BRA={'moto','app'} # páginas só do Brasil, em reais
 def cab(t,d,url,cls,extra=''):
     lg='pt-PT' if cls=='pt' else 'pt-BR'
     return f'''<!DOCTYPE html>
@@ -22,7 +25,7 @@ def cab(t,d,url,cls,extra=''):
 <meta http-equiv="Content-Security-Policy" content="{CSP}"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{t}</title><meta name="description" content="{d}"><link rel="canonical" href="https://avantemkt.com.br{url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="{lg.replace("-","_")}"><meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:image" content="https://avantemkt.com.br/a/og-{cls or 'geral'}.jpg">
-<link rel="icon" href="/a/icone.svg" type="image/svg+xml"><link rel="preload" href="/a/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/a/site.css?v=10">{extra}
+<link rel="icon" href="/a/icone.svg" type="image/svg+xml"><link rel="preload" href="/a/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/a/site.css?v=11">{extra}
 </head>
 '''
 def rodape():
@@ -30,7 +33,7 @@ def rodape():
     return f'''<footer><div class="w"><div><img src="/a/logo-escuro.svg" alt="Avante MKT" width="152" height="30"><p>Criação de sites para pequenos negócios.<br>São Paulo, Brasil.{e}</p></div>
 <div><b>Programa</b><a href="/">Página inicial</a><a href="/termos.html">Regras do programa</a><a href="/privacidade.html">Privacidade</a></div>
 <div><b>Contato</b><p>Dúvidas? Fale com a gente.</p><a href="https://wa.me/5511933706936">WhatsApp +55 11 93370-6936</a></div></div></footer>'''
-SCR='<script src="/a/config.js?v=10"></script><script src="/a/site.js?v=10"></script><script src="/a/chat.js?v=10"></script></body></html>\n'
+SCR='<script src="/a/config.js?v=11"></script><script src="/a/site.js?v=11"></script><script src="/a/chat.js?v=11"></script></body></html>\n'
 def faixa(com,k):
     i=[('Só em janeiro',1),(f'<b data-com>{com}</b> por site vendido e pago',0),('Indique até 31 de janeiro',1),('Participar é grátis',0),('Receba em até 7 dias depois do pagamento do cliente',0)]
     g=''.join(f'<span{" data-promo" if p else ""}>{t}</span>' for t,p in i)
@@ -40,19 +43,20 @@ def nav(sel,home):
 <nav aria-label="Seções"><a href="{home}#projetos">Projetos</a><a href="{home}#como">Como funciona</a><a href="{home}#regras">Regras</a><a href="{home}#duvidas">Dúvidas</a></nav>
 <div class="fim"><a data-entrar href="/painel/" hidden>Entrar</a><a class="bt m" href="{home}#cadastro">Quero indicar</a></div></div></header>'''
 def pagina(k):
-    g=PG[k];com,site=('€\u00a0250','€\u00a0500') if k!='moto' else ('R$\u00a0375','R$\u00a0897')
-    resto='€\u00a0250' if k!='moto' else 'R$\u00a0522'
-    H={'EUR':'<h2 data-m="EUR">Metade do valor do site é de quem indicou</h2>','BRL':'<h2 data-m="BRL"%s>De cada site de R$\u00a0897, R$\u00a0375 são seus</h2>'%('' if k=='moto' else ' hidden')}
-    meio=H['BRL'] if k=='moto' else H['EUR'] if k=='pt' else H['EUR']+H['BRL']
+    g=PG[k];com,site=('€\u00a0250','€\u00a0500') if k not in BRA else ('R$\u00a0375','R$\u00a0897')
+    resto='€\u00a0250' if k not in BRA else 'R$\u00a0522'
+    H={'EUR':'<h2 data-m="EUR">Metade do valor do site é de quem indicou</h2>','BRL':'<h2 data-m="BRL"%s>De cada site de R$\u00a0897, R$\u00a0375 são seus</h2>'%('' if k in BRA else ' hidden')}
+    meio=H['BRL'] if k in BRA else H['EUR'] if k=='pt' else H['EUR']+H['BRL']
     N=lambda c='n':f'<span class="{c}" data-com>{com}</span>'
     promo='<div class="selo" data-promo>Só em janeiro</div>' 
     prazo='<p class="prazo" data-promo>Vale para indicações feitas até 31 de janeiro de 2027.</p>'
     duvida='<details data-promo><summary>Até quando posso indicar?</summary><p>Até 31 de janeiro de 2027. Se você indicar no prazo e o cliente pagar em fevereiro, a comissão é sua do mesmo jeito.</p></details>\n'
+    uber='<details><summary>Isso é da Uber ou da 99?</summary><p>Não. É um programa da Avante MKT, sem ligação com nenhum aplicativo de transporte.</p></details>\n' if k=='app' else ''
     tels=''.join(f'<img src="/img/ex/{t}.webp" alt="" width="540" height="1169">' for t in g['tels'])
     proj=''.join(f'<figure><img src="/img/ex/d-{i}.webp" alt="Exemplo de site para {t.lower()}" width="1080" height="675" loading="lazy"><figcaption><b>{n}</b><span>{t} · Exemplo</span></figcaption></figure>' for i,n,t in P)
-    ps={'pt':['Portugal'],'moto':['Brasil']}.get(k,PAISES)
+    ps={'pt':['Portugal'],'moto':['Brasil'],'app':['Brasil']}.get(k,PAISES)
     ops=('' if len(ps)==1 else '<option value="">Escolha</option>')+''.join(f'<option>{x}</option>' for x in ps)
-    h=cab(g['titulo'],g['desc'],g['url'],g['cls'],'<script src="/a/lugar.js?v=10"></script>')+f'''<body class="{g['cls']}" data-moeda="{g['moeda']}" data-canal="{g['canal']}">
+    h=cab(g['titulo'],g['desc'],g['url'],g['cls'],'<script src="/a/lugar.js?v=11"></script>')+f'''<body class="{g['cls']}" data-moeda="{g['moeda']}" data-canal="{g['canal']}">
 {faixa(com,k)}{nav(g['sel'],g['url'])}
 <main>
 <section class="hero"><div class="w"><div class="txt"><div class="sup">{g['sup']}</div>{promo}
@@ -72,9 +76,9 @@ def pagina(k):
 <section class="sec cz" id="duvidas"><div class="w faq"><h2>Dúvidas</h2><div>
 <details open><summary>Preciso pagar alguma coisa?</summary><p>Não. Participar é grátis, e você não compra nada.</p></details>
 <details><summary>Quantos negócios posso indicar?</summary><p>Quantos você quiser. Cada site vendido e pago gera uma comissão.</p></details>
-{duvida}<details><summary>O que conta como site muito antigo?</summary><p>Aquele que não funciona bem no celular, está desatualizado ou não abre direito. Mande o endereço, e a gente confirma se a indicação vale.</p></details>
+{duvida}{uber}<details><summary>O que conta como site muito antigo?</summary><p>Aquele que não funciona bem no celular, está desatualizado ou não abre direito. Mande o endereço, e a gente confirma se a indicação vale.</p></details>
 <details><summary>Preciso entender de site?</summary><p>Não. Você faz a apresentação, e a gente responde às perguntas do dono.</p></details>
-<details><summary>{"O dono precisa ser brasileiro?" if k!="moto" else "O negócio precisa ser de São Paulo?"}</summary><p>{"Não. O dono pode ser de qualquer país." if k!="moto" else "Não. O trabalho é todo feito a distância."}</p></details>
+<details><summary>{"O dono precisa ser brasileiro?" if k not in BRA else "O negócio precisa ser de São Paulo?"}</summary><p>{"Não. O dono pode ser de qualquer país." if k not in BRA else "Não. O trabalho é todo feito a distância."}</p></details>
 <details><summary>O que vocês fazem com os meus dados?</summary><p>Usamos só para cuidar das suas indicações. Não vendemos nem repassamos. <a href="/privacidade.html">Leia a política de privacidade</a>.</p></details></div></div></section>
 <section class="sec cad" id="cadastro"><div class="w"><div><span class="gr" data-com>{com}</span><h2>por site vendido e pago</h2>{prazo}</div>
 <form id="f" novalidate><h3>Quero indicar</h3>
