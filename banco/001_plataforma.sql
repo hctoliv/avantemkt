@@ -9,7 +9,7 @@ create table public.tarifas (
   preco numeric(10,2) not null check (preco > 0),
   comissao numeric(10,2) check (comissao > 0 and comissao <= preco)
 );
-insert into public.tarifas values ('EUR',500,250),('BRL',897,null); -- comissão do Brasil: aguardando o Hector
+insert into public.tarifas values ('EUR',500,250),('BRL',897,375);
 
 create table public.perfis (
   id uuid primary key references auth.users(id) on delete restrict,
@@ -20,6 +20,10 @@ create table public.perfis (
   cidade text not null check (char_length(cidade) <= 80),
   aceite_termos_em timestamptz,
   aceite_emails_em timestamptz,
+  aceite_texto text check (char_length(aceite_texto) <= 200), -- o texto exato que a pessoa marcou
+  versao_termos text check (char_length(versao_termos) <= 20),
+  pagina text check (char_length(pagina) <= 60),
+  origem text check (origem ~ '^[a-z0-9-]{1,40}$'),
   saiu_em timestamptz,
   bloqueado boolean not null default false,
   criado_em timestamptz not null default now()
@@ -92,12 +96,15 @@ create trigger fixo_tudo before truncate on public.registro for each statement e
 create function public.novo_perfil() returns trigger language plpgsql security definer set search_path = '' as $$
 declare m jsonb := coalesce(new.raw_user_meta_data,'{}'::jsonb);
 begin
-  insert into public.perfis (id, nome, email, canal, pais, cidade, aceite_termos_em, aceite_emails_em) values (
+  insert into public.perfis (id, nome, email, canal, pais, cidade, aceite_termos_em, aceite_emails_em, aceite_texto, versao_termos, pagina, origem) values (
     new.id, coalesce(nullif(left(trim(m->>'nome'),80),''),'Sem nome'), new.email,
     case when m->>'canal' = 'motoboy' then 'motoboy' else 'geral' end,
     left(coalesce(m->>'pais',''),60), left(coalesce(m->>'cidade',''),80),
     case when m->>'termos' = 'sim' then now() end,
-    case when m->>'emails' = 'sim' then now() end);
+    case when m->>'emails' = 'sim' then now() end,
+    case when m->>'emails' = 'sim' then left(m->>'emails_texto',200) end,
+    left(m->>'versao',20), left(m->>'pagina',60),
+    case when m->>'origem' ~ '^[a-z0-9-]{1,40}$' then m->>'origem' end);
   return new;
 end $$;
 create trigger ao_criar_usuario after insert on auth.users for each row execute function public.novo_perfil();

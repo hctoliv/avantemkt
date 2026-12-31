@@ -9,7 +9,7 @@ create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_
 alter default privileges in schema public grant all on tables to anon, authenticated;
 grant usage on schema auth, public to anon, authenticated; grant execute on all functions in schema auth to anon, authenticated;
 \ir 001_plataforma.sql
-insert into auth.users values ('00000000-0000-0000-0000-00000000000a','a@x','{"nome":"Ana","pais":"Portugal","cidade":"Braga","termos":"sim","emails":"sim"}'),('00000000-0000-0000-0000-00000000000b','b@x','{"nome":"Bia","canal":"motoboy"}'),('00000000-0000-0000-0000-00000000000c','h@x','{"nome":"Equipe"}');
+insert into auth.users values ('00000000-0000-0000-0000-00000000000a','a@x','{"nome":"Ana","pais":"Portugal","cidade":"Braga","termos":"sim","emails":"sim","emails_texto":"Aceito","origem":"classificados","pagina":"/pt/"}'),('00000000-0000-0000-0000-00000000000b','b@x','{"nome":"Bia","canal":"motoboy","origem":"<script>","emails_texto":"x"}'),('00000000-0000-0000-0000-00000000000c','h@x','{"nome":"Equipe"}');
 insert into administradores values ('00000000-0000-0000-0000-00000000000c');
 create table resultado(n int generated always as identity, ok boolean, teste text, obtido text);
 create function espera(teste text, esperado text, q text) returns void language plpgsql as $$
@@ -41,6 +41,10 @@ select espera('Trocar o próprio e-mail no perfil','BARRADO',$$update perfis set
 select espera('Bia vê indicações da Ana','0',$$select count(*)::text from indicacoes$$);
 select espera('Bia vê só o próprio perfil','1',$$select count(*)::text from perfis$$);
 select espera('Bia vê quem é administrador','BARRADO',$$select count(*)::text from administradores$$);
+select espera('Origem estranha é descartada','PASSOU',$$select coalesce(origem,'') from perfis$$);
+select espera('Sem aceite, sem texto de aceite','PASSOU',$$select coalesce(aceite_texto,'') from perfis$$);
+:ana
+select espera('Origem e aceite gravados','classificados Aceito',$$select origem||' '||aceite_texto from perfis where aceite_emails_em is not null$$);
 :adm
 set t.aal='aal1';
 select espera('Administrador sem 2 fatores mexe','BARRADO',$$select admin_situacao(1,'em conversa')::text$$);
