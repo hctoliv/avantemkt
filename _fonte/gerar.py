@@ -15,6 +15,8 @@ PG={
  sup='Para brasileiros que moram na França',h1='por negócio que você indicar na França',sub='Vale para quem não tem site ou tem um site muito antigo. Você apresenta o dono, a gente cria o site e cobra. Ele pagou, os € 250 são seus.',tels=['salao','florista'],lugar='a França',sel='fr'),
 'fra':dict(arq='fr/index.html',url='/fr/',cls='fr',lg='fr-FR',outra=('/fr/brasileiros/','pt-BR','Português'),moeda='EUR',canal='geral',titulo='Avante MKT | Sites pour petits commerces en France',desc='Nous créons des sites pour les petits commerces. Si vous nous présentez un client en France, vous recevez une commission quand le site est vendu et payé.',
  sup='Programme de recommandation en France',h1='par commerce recommandé qui devient client',sub='Sans site, ou avec un site très ancien ? Présentez-nous le patron. Il paie son site, vous recevez 250 €.',tels=['salao','florista'],lugar='la France',sel='fr'),
+'eur':dict(arq='europa/index.html',url='/europa/',cls='',og='europa',moeda='EUR',canal='geral',titulo='Avante MKT | Sites para pequenos negócios na Europa',desc='A gente cria sites para pequenos negócios. Quem apresenta um cliente na Europa recebe uma comissão quando o site é vendido e pago.',
+ sup='',h1='',sub='',tels=['barbearia','salao'],lugar='a Europa',sel='eu'),
 'moto':dict(arq='motoboys/index.html',url='/motoboys/',cls='moto',moeda='BRL',canal='motoboy',titulo='Motoboys: indique negócios e receba R$ 375 | Avante MKT',desc='Você entrega em vários negócios por dia. Indique quem não tem site, ou tem um muito antigo, e receba comissão quando o site for vendido e pago.',
  sup='Para motoboys e entregadores',h1='por negócio que você indicar e virar cliente',sub='Você passa em vários balcões por dia. Viu um sem site ou com site muito antigo, apresenta o dono. A gente cria, atende e cobra.',tels=['grelha','oficina'],lugar='o Brasil',sel='br'),
 'app':dict(arq='motoristas/index.html',url='/motoristas/',cls='app',moeda='BRL',canal='motorista',titulo='Motorista de aplicativo: indique negócios e receba R$ 375 | Avante MKT',desc='Conheceu um dono de negócio na corrida? Indique quem não tem site, ou tem um muito antigo, e receba R$ 375 quando o site for vendido e pago.',
@@ -73,12 +75,16 @@ SER={
  ph='Comment se passe le paiement',pl=[('Prix du site','<b data-site>500 €</b>, payés par le patron à Avante.'),('Votre commission','<b data-com>250 €</b> par site vendu et payé.'),('Quand','Sous 7 jours après le paiement du client.'),('Comment','Nous convenons du mode de versement avec vous sur WhatsApp.'),('Sans vente','Si le patron n’achète pas ou ne paie pas, il n’y a pas de commission.')],
  nh='Ce que nous ne demandons jamais',n=['De l’argent pour participer.','Un mot de passe ou des données de carte.','D’inviter d’autres personnes à recommander.','Le contact de quelqu’un qui n’a pas donné son accord.'],
  prazo='Conditions valables pour les présentations faites jusqu’au 31 janvier 2027.',ch='Présentez-nous un commerce',cp='Remplissez vos coordonnées et poursuivez la conversation avec nous sur WhatsApp.',nav=['Qui sommes-nous','Exemples','Comment ça marche','Paiement'],regras='Lire les règles complètes')}
+SER['eur']={**SER['fr'],'p':SER['fr']['p'].replace('Conhece um negócio na França','Mora na Europa e conhece um negócio')}
+assert 'Mora na Europa' in SER['eur']['p']
+# Portugal e França só trocam para este modelo quando a foto existir (decisão do Hector em 31/12/2026).
+NOVAS=set(SER) if FOTO else {'eur'}
 def serio(k,h):
     t=SER[k];u=PG[k]['url'];sub=lambda a,b,x:re.sub(a,lambda _:b,x,count=1,flags=re.S)
     def troca(a,b):
         nonlocal h
         n=sub(a,b,h);assert n!=h,(k,a[:50]);h=n
-    foto=lambda c:f'<img class="{c}" src="/a/hector.jpg" alt="{t["foto"]}" width="640" height="800">' if FOTO else f'<span class="{c} falta">Foto do Hector</span>'
+    foto=lambda c:f'<img class="{c}" src="/a/hector.jpg" alt="{t["foto"]}" width="640" height="800">' if FOTO else ''
     g=''.join(f'<span>{x}</span>' for x in t['faixa'])
     troca(r'<div class="corre">.*?</div></div>',f'<div class="corre"><div>{g}</div><div aria-hidden="true">{g}</div></div>')
     a,b,c,d=t['nav']
@@ -86,7 +92,7 @@ def serio(k,h):
     troca(r'(?<=#cadastro">)Quero indicar',t['cta'])
     troca(r'<div class="txt">.*?(?=<div class="tels")',f'<div class="txt"><div class="sup">{t["sup"]}</div><h1 class="obra">{t["h1"]}</h1><p>{t["p"]}</p><a class="bt" href="#cadastro">{t["cta"]}</a><a class="ass" href="#quem">{foto("rostinho")}<span>{t["ass"]}<small>CNPJ 63.200.319/0001-80</small></span></a></div>\n')
     dl=lambda l:''.join(f'<div><dt>{x}</dt><dd>{y}</dd></div>' for x,y in l)
-    troca(r'<section class="sec pre">.*?</section>',f'<section class="sec pre" id="quem"><div class="w quem">{foto("retrato")}<div><h2>{t["qh"]}</h2>{"".join(f"<p>{x}</p>" for x in t["q"])}<dl>{dl(t["dl"])}</dl><p class="links"><a href="https://wa.me/5511933706936">{t["fale"]}</a><a href="{RECEITA}" target="_blank" rel="noopener">{t["ver"]}</a></p></div></div></section>')
+    troca(r'<section class="sec pre">.*?</section>',f'<section class="sec pre" id="quem"><div class="w quem{"" if FOTO else " semfoto"}">{foto("retrato")}<div><h2>{t["qh"]}</h2>{"".join(f"<p>{x}</p>" for x in t["q"])}<dl>{dl(t["dl"])}</dl><p class="links"><a href="https://wa.me/5511933706936">{t["fale"]}</a><a href="{RECEITA}" target="_blank" rel="noopener">{t["ver"]}</a></p></div></div></section>')
     troca(r'<section class="sec" id="regras">.*?</section>',f'<section class="sec" id="regras"><div class="w"><div class="cab"><h2>{t["ph"]}</h2></div><div class="duas"><dl>{dl(t["pl"])}</dl><div class="nao"><h3>{t["nh"]}</h3><ul>{"".join(f"<li>{x}</li>" for x in t["n"])}</ul></div></div><p class="nota">{t["prazo"]} <a href="/termos.html">{t["regras"]}</a></p></div></section>')
     troca(r'<span class="gr" data-com>.*?(?=</div>\n<form)',f'<h2 class="fecho">{t["ch"]}</h2><p>{t["cp"]}</p>')
     troca(r'<h3>Quero indicar</h3>',f'<h3>{t["cta"]}</h3>')
@@ -100,6 +106,7 @@ def pagina(k):
     promo='<div class="selo" data-promo>Só em janeiro</div>' 
     prazo='<p class="prazo" data-promo>Vale para indicações feitas até 31 de janeiro de 2027.</p>'
     duvida='<details data-promo><summary>Até quando posso indicar?</summary><p>Até 31 de janeiro de 2027. Se você indicar no prazo e o cliente pagar em fevereiro, a comissão é sua do mesmo jeito.</p></details>\n'
+    europa='<details><summary>Vale em qualquer país da Europa?</summary><p>Vale. Os valores são em euros em todos os países, também no Reino Unido e na Suíça.</p></details>\n' if k=='eur' else ''
     uber='<details><summary>Isso é da Uber ou da 99?</summary><p>Não. É um programa da Avante MKT, sem ligação com nenhum aplicativo de transporte.</p></details>\n' if k=='app' else ''
     tels=''.join(f'<img src="/img/ex/{t}.webp" alt="" width="540" height="1169">' for t in g['tels'])
     proj=''.join(f'<figure><img src="/img/ex/d-{i}.webp" alt="Exemplo de site para {t.lower()}" width="1080" height="675" loading="lazy"><figcaption><b>{n}</b><span>{t} · Exemplo</span></figcaption></figure>' for i,n,t in P)
@@ -125,7 +132,7 @@ def pagina(k):
 <section class="sec cz" id="duvidas"><div class="w faq"><h2>Dúvidas</h2><div>
 <details open><summary>Preciso pagar alguma coisa?</summary><p>Não. Participar é grátis, e você não compra nada.</p></details>
 <details><summary>Quantos negócios posso indicar?</summary><p>Quantos você quiser. Cada site vendido e pago gera uma comissão.</p></details>
-{duvida}{uber}<details><summary>O que conta como site muito antigo?</summary><p>Aquele que não funciona bem no celular, está desatualizado ou não abre direito. Mande o endereço, e a gente confirma se a indicação vale.</p></details>
+{duvida}{europa}{uber}<details><summary>O que conta como site muito antigo?</summary><p>Aquele que não funciona bem no celular, está desatualizado ou não abre direito. Mande o endereço, e a gente confirma se a indicação vale.</p></details>
 <details><summary>Preciso entender de site?</summary><p>Não. Você faz a apresentação, e a gente responde às perguntas do dono.</p></details>
 <details><summary>{"O dono precisa ser brasileiro?" if k not in BRA else "O negócio precisa ser de São Paulo?"}</summary><p>{"Não. O dono pode ser de qualquer país." if k not in BRA else "Não. O trabalho é todo feito a distância."}</p></details>
 <details><summary>O que vocês fazem com os meus dados?</summary><p>Usamos só para cuidar das suas indicações. Não vendemos nem repassamos. <a href="/privacidade.html">Leia a política de privacidade</a>.</p></details></div></div></section>
@@ -140,7 +147,7 @@ def pagina(k):
 <p class="erro" id="erro" role="alert"></p><button class="bt" type="submit">{ZAP}Continuar no WhatsApp</button></form></div></section>
 </main>
 {rodape()}{SCR}'''
-    if k in SER: h=serio(k,h)
+    if k in NOVAS: h=serio(k,h)
     return luso(h) if k=='pt' else frances(h) if k=='fra' else h
 TERMOS='''<h1>Regras do programa</h1><p class="mu">Válidas desde 31 de dezembro de 2026.</p>
 <h2>Quem pode participar</h2><p>Qualquer pessoa com 18 anos ou mais. Participar é grátis e não cria vínculo de emprego, sociedade ou exclusividade com a Avante MKT.</p>
