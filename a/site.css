@@ -59,3 +59,6 @@ footer{background:var(--pr);color:#c9ccd4;font-size:16px;padding:56px 0 48px}foo
 .moto .hero{background:linear-gradient(90deg,var(--c1) 58%,var(--c2) 58%)}.moto .tels{background:none;margin:0;padding:0 0 0 20px}
 h1 .n:not(.txtn){font-size:clamp(140px,16.5vw,226px)}.cad .w{grid-template-columns:1fr 1fr;gap:64px;align-items:center}.faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.selo{display:inline-block;background:var(--bt);color:var(--btx);font-weight:700;font-size:clamp(20px,2.4vw,26px);line-height:1.1;letter-spacing:-.02em;padding:11px 18px;border-radius:10px;margin-top:16px}
+.txt .prazo{font-size:17px;font-weight:500;margin:18px 0 0}.cad .prazo{font-size:19px;font-weight:500;margin-top:16px}

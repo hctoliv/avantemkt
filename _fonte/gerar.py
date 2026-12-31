@@ -20,7 +20,7 @@ def cab(t,d,url,cls,extra=''):
 <meta http-equiv="Content-Security-Policy" content="{CSP}"><meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{t}</title><meta name="description" content="{d}"><link rel="canonical" href="https://avantemkt.com.br{url}">
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="{t}"><meta property="og:description" content="{d}"><meta property="og:image" content="https://avantemkt.com.br/a/og-{cls or 'geral'}.jpg">
-<link rel="icon" href="/a/icone.svg" type="image/svg+xml"><link rel="preload" href="/a/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/a/site.css">
+<link rel="icon" href="/a/icone.svg" type="image/svg+xml"><link rel="preload" href="/a/outfit-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/a/site.css?v=2">
 </head>
 '''
 def rodape():
@@ -28,7 +28,7 @@ def rodape():
     return f'''<footer><div class="w"><div><img src="/a/logo-escuro.svg" alt="Avante MKT" width="152" height="30"><p>Criação de sites para pequenos negócios.<br>São Paulo, Brasil.{e}</p></div>
 <div><b>Programa</b><a href="/">Página inicial</a><a href="/pt/">Portugal</a><a href="/termos.html">Regras do programa</a><a href="/privacidade.html">Privacidade</a></div>
 <div><b>Contato</b><a href="https://wa.me/5511933706936">WhatsApp +55 11 93370-6936</a><a href="/tatuape.html">Sites para negócios em São Paulo</a></div></div></footer>'''
-SCR='<script src="/a/config.js"></script><script src="/a/site.js"></script></body></html>\n'
+SCR='<script src="/a/config.js?v=2"></script><script src="/a/site.js?v=2"></script></body></html>\n'
 def nav(sel,home):
     o=''.join(f'<option value="{v}"{" selected" if v==sel else ""}>{n}</option>' for v,n in [('eu','Europa, €'),('pt','Portugal, €'),('br','Brasil, R$')])
     return f'''<header class="nav"><div class="w"><a href="/" aria-label="Avante MKT, página inicial"><img src="/a/logo-claro.svg" alt="Avante MKT" width="142" height="28"></a>
@@ -37,6 +37,9 @@ def nav(sel,home):
 def pagina(k):
     g=PG[k];com,site=('€\u00a0250','€\u00a0500') if k!='moto' else ('Comissão em reais','R$\u00a0897')
     N=lambda c='n':f'<span class="{c}" data-com>{com}</span>'
+    promo='<div class="selo" data-promo>Só em janeiro</div>' if k!='moto' else ''
+    prazo='<p class="prazo" data-promo>Vale para indicações feitas até 31 de janeiro de 2027.</p>' if k!='moto' else ''
+    duvida='<details data-promo><summary>Até quando posso indicar?</summary><p>Até 31 de janeiro de 2027. Se você indicar no prazo e o cliente pagar em fevereiro, a comissão é sua do mesmo jeito.</p></details>\n' if k!='moto' else ''
     tels=''.join(f'<img src="/img/{t}.webp" alt="" width="540" height="1169">' for t in g['tels'])
     proj=''.join(f'<a href="{u}" target="_blank" rel="noopener"><img src="/img/d-{i}.webp" alt="Site {n}" width="720" height="450" loading="lazy"><span><b>{n}</b><span>{t}</span></span></a>' for i,n,t,u in P)
     ps={'pt':['Portugal'],'moto':['Brasil']}.get(k,PAISES)
@@ -44,8 +47,8 @@ def pagina(k):
     return cab(g['titulo'],g['desc'],g['url'],g['cls'])+f'''<body class="{g['cls']}" data-moeda="{g['moeda']}" data-canal="{g['canal']}">
 {nav(g['sel'],g['url'])}
 <main>
-<section class="hero"><div class="w"><div class="txt"><div class="sup">{g['sup']}</div>
-<h1>{N()}{g['h1']}</h1><p>{g['sub']}</p><a class="bt" href="#cadastro">Quero indicar</a></div>
+<section class="hero"><div class="w"><div class="txt"><div class="sup">{g['sup']}</div>{promo}
+<h1>{N()}{g['h1']}</h1><p>{g['sub']}</p><a class="bt" href="#cadastro">Quero indicar</a>{prazo}</div>
 <div class="tels" aria-hidden="true">{tels}</div></div></section>
 <section class="sec pre"><div class="w"><div class="cab"><h2>Metade do valor do site é de quem indicou</h2></div>
 <div class="conta"><div class="barra" data-so="valor"><div class="voce"><span>Fica com você</span><b data-com>{com}</b></div><div class="nos"><span>Fica com a Avante, que cria o site</span><b data-com>{com}</b></div></div>
@@ -61,10 +64,10 @@ def pagina(k):
 <section class="sec cz" id="duvidas"><div class="w faq"><h2>Dúvidas</h2><div>
 <details open><summary>Preciso pagar alguma coisa?</summary><p>Não. Participar é grátis, e você não compra nada.</p></details>
 <details><summary>Quantos negócios posso indicar?</summary><p>Quantos você quiser. Cada site vendido e pago gera uma comissão.</p></details>
-<details><summary>Preciso entender de site?</summary><p>Não. Você faz a apresentação, e a gente responde às perguntas do dono.</p></details>
+{duvida}<details><summary>Preciso entender de site?</summary><p>Não. Você faz a apresentação, e a gente responde às perguntas do dono.</p></details>
 <details><summary>{"O dono precisa ser brasileiro?" if k!="moto" else "O negócio precisa ser de São Paulo?"}</summary><p>{"Não. O dono pode ser de qualquer país." if k!="moto" else "Não. O trabalho é todo feito a distância."} O valor da comissão é o do país onde fica o negócio.</p></details>
 <details><summary>O que vocês fazem com os meus dados?</summary><p>Usamos só para cuidar das suas indicações. Não vendemos nem repassamos. <a href="/privacidade.html">Leia a política de privacidade</a>.</p></details></div></div></section>
-<section class="sec cad" id="cadastro"><div class="w"><div><span class="gr" data-com>{com}</span><h2>por site vendido e pago</h2><p style-off></p></div>
+<section class="sec cad" id="cadastro"><div class="w"><div><span class="gr" data-com>{com}</span><h2>por site vendido e pago</h2>{prazo}</div>
 <form id="f" novalidate><h3>Quero indicar</h3>
 <label for="nome">Seu nome<input id="nome" name="nome" autocomplete="name" required maxlength="80"></label>
 <label for="email">Seu e-mail<input id="email" name="email" type="email" autocomplete="email" required maxlength="120"></label>
@@ -74,11 +77,12 @@ def pagina(k):
 <label class="mel" aria-hidden="true">Não preencha<input name="apelido" tabindex="-1" autocomplete="off"></label>
 <p class="erro" id="erro" role="alert"></p><button class="bt" type="submit">{ZAP}Continuar no WhatsApp</button></form></div></section>
 </main>
-{rodape()}{SCR}'''.replace('<p style-off></p>','')
+{rodape()}{SCR}'''
 TERMOS='''<h1>Regras do programa</h1><p class="mu">Válidas desde 31 de dezembro de 2026.</p>
 <h2>Quem pode participar</h2><p>Qualquer pessoa com 18 anos ou mais. Participar é grátis e não cria vínculo de emprego, sociedade ou exclusividade com a Avante MKT.</p>
 <h2>Como indicar</h2><p>Você só passa o contato de um negócio depois que o dono autorizar. Ele também precisa saber que você recebe comissão se fechar o site.</p>
 <h2>Quanto você recebe</h2><p>Na Europa, o site custa € 500 e a comissão é de € 250. No Brasil, o site custa R$ 897 e a comissão é paga em reais, no valor confirmado com você antes da primeira indicação. Vale o país onde fica o negócio.</p>
+<h2>Até quando vale</h2><p>Esta oferta vale para indicações recebidas até 31 de janeiro de 2027. Quem indicar dentro do prazo recebe a comissão mesmo que o cliente feche ou pague depois dessa data.</p>
 <h2>Quando você recebe</h2><p>A comissão é liberada depois que o cliente paga o site e a Avante MKT confere o pagamento. Você recebe em até 7 dias depois que o cliente pagar. Sem venda paga, não há comissão.</p>
 <h2>O que não gera comissão</h2><ul><li>Convidar outras pessoas para participar.</li><li>Passar contato sem autorização do dono.</li></ul>
 <h2>Se o mesmo negócio for indicado duas vezes</h2><p>Vale a primeira indicação recebida.</p>
