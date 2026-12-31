@@ -8,6 +8,7 @@ const ver=new URLSearchParams(location.search).get('ver'),h=document.documentEle
 const onde=['br','eu','pt'].includes(ver)?ver:/^(America|Brazil)\//.test(z)&&(BR.includes(z.split('/').pop())||z.startsWith('Brazil/'))?'br':['Europe/Lisbon','Atlantic/Madeira','Atlantic/Azores','Portugal'].includes(z)?'pt':'eu';
 h.dataset.onde=onde;const fica=location.search+location.hash;
 if(em==='geral'&&onde==='pt')location.replace('/pt/'+fica);
-else if(em==='geral'&&!ver&&z==='Europe/Paris')location.replace('/fr/'+fica);
+// Na França, a língua do aparelho escolhe: francês sem português abre /fr/; os demais, a página dos brasileiros.
+else if(em==='geral'&&!ver&&z==='Europe/Paris'){const l=(navigator.languages||[navigator.language]).map(x=>String(x).slice(0,2));location.replace((l.includes('fr')&&!l.includes('pt')?'/fr/':'/fr/brasileiros/')+fica)}
 else if(em==='geral'&&onde==='br')h.classList.add('br');
 })();
